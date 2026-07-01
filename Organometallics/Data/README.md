@@ -1,4 +1,5 @@
-External test set .json includes the reaction ID, metal identity, activation barrier, all energies in both hatree and kcal/mol, and the geometries. The .json file is organized as a list of reactions. Each reaction entry contains
+External test set .json includes the reaction ID, metal identity, activation barrier, all energies in both hatree and kcal/mol, and the geometries. 
+The .json file is organized as a list of reactions. Each reaction entry contains
   1) Reaction ID (name) 
   2) Transition metal (metal)
   3) Activation barrier in kcal/mol (activation_barrier_kcal_mol)
