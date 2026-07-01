@@ -16,6 +16,6 @@ External test set .json includes the reaction ID, metal identity, activation bar
        TS geometry (transition_state)
          Number of atoms (num_atoms)
          Atoms in order (symbols)
-         XYZ coordinates (positions_angstrom)
+         XYZ coordinates (positions_angstrom) 
 
 Hydroform-22-TS can be found at https://github.com/lcmd-epfl/b2r2-reaction-rep, withhttps://doi.org/10.5281/zenodo.7274529
