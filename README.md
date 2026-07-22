@@ -28,6 +28,21 @@ The repository contains
 
 # Repository Structure
 
+GRETS
+- Organics
+  - Data
+  - Model Checkpoints
+      - Forward and Reverse
+      - Forward Only
+      - Reverse Only
+  - Scripts
+      - Broken Down
+- Organometallics
+    - Data
+    - Model Checkpoints
+    - Scripts
+        - Broken Down
+
 ---
 
 # Installation
