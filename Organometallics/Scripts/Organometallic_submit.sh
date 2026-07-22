@@ -11,4 +11,4 @@ module load miniconda3
 source /share/apps/modulefiles/conda_init.sh
 conda activate pytorch_gpu
 
-python 1029.py
+python Organometallic_rxns_full.py
