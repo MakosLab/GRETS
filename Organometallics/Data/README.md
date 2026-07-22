@@ -1,26 +1,41 @@
-External test set .json includes the reaction ID, metal identity, activation barrier, all energies in both hatree and kcal/mol, and the geometries. 
-The .json file is organized as a list of reactions. Each reaction entry contains
-  1) Reaction ID (name) \
-    
-  2) Transition metal (metal)\
-    
-  3) Activation barrier in kcal/mol (activation_barrier_kcal_mol)\
-    
-  4) Energies (energies): Reactant, product, and transition state energies in Hatree and kcal/mol\
-       a) (reactant_hartree, product_hatree, ts_hartree, reactant_kcal_mol, product_kcal_mol, ys_kcal_mol)\
-   
-  5) Geometries (geometries)\
-      a) Reactant geometry (reactant)\
-         1) Number of atoms (num_atoms)\
-         2) Atoms in order (symbols)\
-         3) XYZ coordinates (positions_angstrom)\
-       b) Product geometry (product)\
-         1) Number of atoms (num_atoms)\
-         2) Atoms in order (symbols)\
-         3) XYZ coordinates (positions_angstrom)\
-       c) TS geometry (transition_state)\
-         1) Number of atoms (num_atoms)\
-         2) Atoms in order (symbols)\
-         3) XYZ coordinates (positions_angstrom)  \
-  
-Hydroform-22-TS can be found at https://github.com/lcmd-epfl/b2r2-reaction-rep, withhttps://doi.org/10.5281/zenodo.7274529
+# External Organometallic Test Set
+
+The external test-set JSON file includes the reaction ID, transition-metal identity, activation barrier, reactant/product/transition-state energies in both Hartree and kcal/mol, and the corresponding geometries.
+
+The JSON file is organized as a list of reactions. Each reaction entry contains:
+
+1. **Reaction ID** (`name`)
+
+2. **Transition metal** (`metal`)
+
+3. **Activation barrier in kcal/mol** (`activation_barrier_kcal_mol`)
+
+4. **Energies** (`energies`)
+   - Reactant energy in Hartree (`reactant_hartree`)
+   - Product energy in Hartree (`product_hartree`)
+   - Transition-state energy in Hartree (`ts_hartree`)
+   - Reactant energy in kcal/mol (`reactant_kcal_mol`)
+   - Product energy in kcal/mol (`product_kcal_mol`)
+   - Transition-state energy in kcal/mol (`ts_kcal_mol`)
+
+5. **Geometries** (`geometries`)
+   - **Reactant geometry** (`reactant`)
+     - Number of atoms (`num_atoms`)
+     - Atomic symbols in file order (`symbols`)
+     - Cartesian coordinates in Å (`positions_angstrom`)
+
+   - **Product geometry** (`product`)
+     - Number of atoms (`num_atoms`)
+     - Atomic symbols in file order (`symbols`)
+     - Cartesian coordinates in Å (`positions_angstrom`)
+
+   - **Transition-state geometry** (`transition_state`)
+     - Number of atoms (`num_atoms`)
+     - Atomic symbols in file order (`symbols`)
+     - Cartesian coordinates in Å (`positions_angstrom`)
+
+## Related Dataset
+
+The Hydroform-22-TS dataset is available from the
+[reaction repository](https://github.com/lcmd-epfl/b2r2-reaction-rep)
+and through [Zenodo](https://doi.org/10.5281/zenodo.7274529).
