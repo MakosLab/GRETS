@@ -28,7 +28,7 @@ If argument is not specified, it will default to the specification in the script
 | `--rbf_dim` | `16` | Number of radial basis functions used to encode interatomic distances. |
 | `--dropout` | `0.20` | Dropout probability applied during training. |
 | `--aux_w_init` | `0.2` | Initial weight assigned to the auxiliary loss during training. |
-| `--outdir` | `1036` | Directory where checkpoints, logs, and evaluation results are saved. |
+| `--outdir` | `1036` | Directory where checkpoints, logs, and evaluation results are saved. Note: Number shown has no significance. |
 | `--grad_clip` | `1.0` | Maximum gradient norm used for gradient clipping. |
 | `--logsig_min` | `-2.0` | Minimum allowed value for the predicted log standard deviation used in uncertainty estimation. |
 | `--logsig_max` | `0.7` | Maximum allowed value for the predicted log standard deviation used in uncertainty estimation. |
