@@ -27,6 +27,7 @@ The repository contains
 ---
 
 # Repository Structure
+See Redme.md in each folder for more information on contents.
 
 GRETS
 - Organics
