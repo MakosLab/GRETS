@@ -33,9 +33,6 @@ GRETS
 - Organics
   - Data
   - Model Checkpoints
-      - Forward and Reverse
-      - Forward Only
-      - Reverse Only
   - Scripts
       - Broken Down
 - Organometallics
