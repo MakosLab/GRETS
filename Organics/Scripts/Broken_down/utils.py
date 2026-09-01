@@ -1,5 +1,3 @@
-"""Utility functions for GRETS organic reaction models."""
-
 import contextlib
 import torch
 
@@ -9,6 +7,18 @@ def _safe(x):
     Safegaurd only
     """
     return torch.nan_to_num(x, nan=0.0, posinf=1e6, neginf=-1e6)
+
+def cutoff_rbf(dist, cutoff=10.0, num_rbf=16):
+    """
+    Constructs graph edges and RBF distance features
+    """
+    centers = torch.linspace(0, cutoff, num_rbf, device=dist.device)
+    w = centers[1] - centers[0]
+    mask = (dist > 0) & (dist <= cutoff)
+    i, j = mask.nonzero(as_tuple=True)
+    d = dist[i, j].unsqueeze(1)
+    rbf = torch.exp(-((d - centers) ** 2) / (2 * w * w))
+    return torch.stack([i, j], dim=0), rbf
 
 def _center(X):
     """
