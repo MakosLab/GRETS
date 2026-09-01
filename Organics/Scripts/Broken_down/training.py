@@ -90,28 +90,3 @@ def validate_one_epoch(model, loader, device, e_w=0.10, reactive_atom_weight=3.0
                 ).detach().cpu())
     return total_loss / max(1, len(loader))
 
-def evaluate(model, loader, device):
-    """Return RMSD, MAE, and R^2"""
-    model.eval()
-    rmsds, maes, preds, trues = [], [], [], [] #empty list for eval.
-    with torch.no_grad():
-        for data in loader:
-            data = data.to(device)
-            ts0, (mu, _), _, _ = model(data)
-            rmsds.append(kabsch_align_and_rmsd(ts0, data.true_ts_coords)) #calc and append rmsd
-            E_p = (mu * data.Ea_std + data.Ea_mean).detach().cpu().numpy()
-            E_t = (data.true_Ea_norm * data.Ea_std + data.Ea_mean).detach().cpu().numpy()
-            for ep, et in zip(E_p, E_t):
-                maes.append(abs(ep - et)) #calc and append mae
-            preds.extend(E_p.tolist()) #save pred energyies
-            trues.extend(E_t.tolist()) #save true energies
-    rmsd_avg = float(np.mean(rmsds)) #average rmsd
-    mae_avg = float(np.mean(maes)) #average mae
-    ss_res = np.sum((np.array(trues) - np.array(preds)) ** 2) 
-    ss_tot = np.sum((np.array(trues) - np.mean(trues)) ** 2)
-    r2 = (
-        1 - ss_res / ss_tot
-        if ss_tot > 0
-        else float('nan')
-    )
-    return rmsd_avg, mae_avg, r2
