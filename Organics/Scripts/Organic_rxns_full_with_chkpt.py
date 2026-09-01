@@ -642,7 +642,7 @@ if __name__ == "__main__":
     parser.add_argument('--cutoff', type=float, default=10.0)
     parser.add_argument('--rbf_dim', type=int, default=16)
     parser.add_argument('--dropout', type=float, default=0.2)
-    parser.add_argument('--outdir', type=str, default='Pred') #main output directory folder
+    parser.add_argument('--outdir', type=str, default='Pred') #main output directory
     parser.add_argument('--grad_clip', type=float, default=1.0)
     parser.add_argument('--logsig_min', type=float, default=-2.0)
     parser.add_argument('--logsig_max', type=float, default=0.7)
@@ -655,7 +655,13 @@ if __name__ == "__main__":
     parser.add_argument('--augment_reverse', action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument('--test_mode', type=str, default='forward',
                         choices=['forward', 'reverse', 'both'])
+    parser.add_argument('--checkpoint', type=str, default=None,
+                        help='Path to an existing model checkpoint to load')
+    parser.add_argument('--eval_only', action=argparse.BooleanOptionalAction, default=False,
+                        help='Skip training and only evaluate the supplied checkpoint')
     args = parser.parse_args()
+    if args.eval_only and args.checkpoint is None:
+        parser.error('--eval_only requires --checkpoint PATH')
     #Output directories, subfolders in main output folder
     os.makedirs(args.outdir, exist_ok=True)
     xyz_outdir = os.path.join(args.outdir, "xyz")
@@ -667,7 +673,7 @@ if __name__ == "__main__":
     device = torch.device(
         'cuda' if torch.cuda.is_available() else 'cpu'
     )
-    #load dataset and make graohs
+    #load dataset and make graphs
     dataset = ReactionTSDataset(
         args.root,
         edge_cutoff=args.cutoff,
@@ -692,32 +698,30 @@ if __name__ == "__main__":
     uniq_bases = sorted(fwd_idx_for_base.keys())
     fwd_Ea_array = np.array([
         fwd_Ea[b]
-        for b in uniq_bases
-    ])
+        for b in uniq_bases])
     #Stratify fwd barriers so all splits cover comparable energy ranges
-    Ea_bins_pairs = pd.qcut(
-        fwd_Ea_array,
-        q=10,
-        labels=False,
-        duplicates='drop'
-    )
+    Ea_bins_pairs = pd.qcut(fwd_Ea_array, q=10, labels=False, duplicates='drop')
     sss = StratifiedShuffleSplit(n_splits=1, test_size=0.10, random_state=0)
-    train_val_pair_idx, test_pair_idx = next(
-        sss.split(np.zeros(len(uniq_bases)), Ea_bins_pairs))
+    train_val_pair_idx, test_pair_idx = next(sss.split(np.zeros(len(uniq_bases)), Ea_bins_pairs))
     sss2 = StratifiedShuffleSplit(n_splits=1, test_size=1 / 9, random_state=0)
     train_pair_rel, val_pair_rel = next(
-        sss2.split(np.zeros(len(train_val_pair_idx)), Ea_bins_pairs[train_val_pair_idx]))
+        sss2.split(
+            np.zeros(len(train_val_pair_idx)),
+            Ea_bins_pairs[train_val_pair_idx]))
     train_pair_idx = train_val_pair_idx[train_pair_rel]
     val_pair_idx = train_val_pair_idx[val_pair_rel]
     train_bases = set(
         uniq_bases[i]
-        for i in train_pair_idx)
+        for i in train_pair_idx
+    )
     val_bases = set(
         uniq_bases[i]
-        for i in val_pair_idx)
+        for i in val_pair_idx
+    )
     test_bases = set(
         uniq_bases[i]
-        for i in test_pair_idx)
+        for i in test_pair_idx
+    )
     train_idx, val_idx, test_idx = [], [], []
     for i, base in enumerate(base_keys):
         if base in train_bases:
@@ -767,7 +771,7 @@ if __name__ == "__main__":
     train_loader = DataLoader(train_ds, batch_size=args.batch, shuffle=True)
     val_loader = DataLoader(val_ds, batch_size=args.batch)
     test_loader = DataLoader(test_ds, batch_size=1)
-    #Model and optimization
+    #Model construction
     model = GenerateTS(
         hidden_dim=args.hidden,
         gen_layers=args.gen_layers,
@@ -777,142 +781,152 @@ if __name__ == "__main__":
         logsig_min=args.logsig_min,
         logsig_max=args.logsig_max
     ).to(device)
-    #Freeze energy head during geometry warmup
-    for p in model.energy_head.parameters():
-        p.requires_grad_(False)
-    energy_params = list(model.energy_head.parameters())
-    geom_params = [
-        p for n, p in model.named_parameters()
-        if not n.startswith("energy_head")]
-    optimizer = Adam([
-        {
-            "params": geom_params,
-            "lr": args.lr,
-            "weight_decay": 1e-5
-        },
-        {
-            "params": energy_params,
-            "lr": args.lr * 0.1,
-            "weight_decay": 1e-5
-        },])
-    steps_per_epoch = max(1, len(train_loader))
-    scheduler = OneCycleLR(
-        optimizer,
-        max_lr=3e-4,
-        steps_per_epoch=steps_per_epoch,
-        epochs=args.epochs,
-        pct_start=0.1
-    )
     train_losses, val_losses = [], []
-    best_val = float('inf')
-    best_path = os.path.join(args.outdir, 'best_model.pt')
-    patience = int(args.early_stop_patience)
-    no_improve = 0
-    #Joint training
-    for epoch in range(
-        1,
-        args.epochs + 1
-    ):
-        if epoch == args.energy_warmup + 1:
-            for p in model.energy_head.parameters():
-                p.requires_grad_(True)
-        #Post warmup ramp from 0.02 to 0.18
-        e_w = (
-            0.02
-            if epoch <= args.energy_warmup
-            else 0.02 + 0.16 * min(1.0, (epoch - args.energy_warmup) / 50.0))
-        for p in geom_params:
-            p.requires_grad_(True)
-        tl = train_one_epoch(
-            model,
-            train_loader,
+    #Checkpoint evaluation
+    if args.eval_only:
+        print(f"Loading checkpoint: {args.checkpoint}")
+        try:
+            sd = torch.load(args.checkpoint, map_location=device, weights_only=True)
+        except TypeError:
+            sd = torch.load(args.checkpoint, map_location=device)
+        # Support both plain state_dict checkpoints and wrapped checkpoints.
+        if isinstance(sd, dict) and "model_state_dict" in sd:
+            sd = sd["model_state_dict"]
+        elif isinstance(sd, dict) and "state_dict" in sd:
+            sd = sd["state_dict"]
+        model.load_state_dict(sd)
+        print("Checkpoint loaded successfully. Skipping training.")
+
+    else:
+    #Model training
+        for p in model.energy_head.parameters():
+            p.requires_grad_(False)
+        energy_params = list(model.energy_head.parameters())
+        geom_params = [
+            p for n, p in model.named_parameters()
+            if not n.startswith("energy_head")]
+        optimizer = Adam([
+            {
+                "params": geom_params,
+                "lr": args.lr,
+                "weight_decay": 1e-5
+            },
+            {
+                "params": energy_params,
+                "lr": args.lr * 0.1,
+                "weight_decay": 1e-5
+            },])
+        steps_per_epoch = max(1, len(train_loader))
+        scheduler = OneCycleLR(
             optimizer,
-            scheduler,
-            device,
-            e_w=e_w,
-            reactive_atom_weight=3.0,
-            dist_w=0.05,
-            geom_ref_w=0.75,
-            grad_clip=args.grad_clip,
-            sigma_reg=args.sigma_reg
+            max_lr=3e-4,
+            steps_per_epoch=steps_per_epoch,
+            epochs=args.epochs,
+            pct_start=0.1
         )
-        vl = validate_one_epoch(
-            model,
-            val_loader,
-            device,
-            e_w=e_w,
-            reactive_atom_weight=3.0,
-            dist_w=0.05,
-            geom_ref_w=0.75,
-            sigma_reg=args.sigma_reg
-        )
-        train_losses.append(float(tl))
-        val_losses.append(float(vl))
-        improved = (vl < best_val and not math.isnan(vl))
-        if epoch == 1 and not os.path.isfile(best_path):
-            torch.save(model.state_dict(), best_path)
-            best_val = vl
-            no_improve = 0
-        elif improved:
-            best_val = vl
+        best_val = float('inf')
+        best_path = os.path.join(args.outdir, 'best_model.pt')
+        patience = int(args.early_stop_patience)
+        no_improve = 0
+        for epoch in range(
+            1,
+            args.epochs + 1
+        ):
+            if epoch == args.energy_warmup + 1:
+                for p in model.energy_head.parameters():
+                    p.requires_grad_(True)
+            e_w = (
+                0.02
+                if epoch <= args.energy_warmup
+                else 0.02 + 0.16 * min(1.0, (epoch - args.energy_warmup) / 50.0))
+            for p in geom_params:
+                p.requires_grad_(True)
+            tl = train_one_epoch(
+                model,
+                train_loader,
+                optimizer,
+                scheduler,
+                device,
+                e_w=e_w,
+                reactive_atom_weight=3.0,
+                dist_w=0.05,
+                geom_ref_w=0.75,
+                grad_clip=args.grad_clip,
+                sigma_reg=args.sigma_reg
+            )
+            vl = validate_one_epoch(
+                model,
+                val_loader,
+                device,
+                e_w=e_w,
+                reactive_atom_weight=3.0,
+                dist_w=0.05,
+                geom_ref_w=0.75,
+                sigma_reg=args.sigma_reg
+            )
+            train_losses.append(float(tl))
+            val_losses.append(float(vl))
+            improved = (vl < best_val and not math.isnan(vl))
+            if epoch == 1 and not os.path.isfile(best_path):
+                torch.save(model.state_dict(), best_path)
+                best_val = vl
+                no_improve = 0
+            elif improved:
+                best_val = vl
+                torch.save(model.state_dict(), best_path)
+                no_improve = 0
+            else:
+                no_improve += 1
+            if epoch == 1 or epoch % 10 == 0:
+                print(
+                    f"Epoch {epoch:03d} | "
+                    f"Train Loss {tl:.4f} | "
+                    f"Val Loss {vl:.4f} | "
+                    f"Best {best_val:.4f} | "
+                    f"e_w {e_w:.3f}"
+                )
+            if no_improve >= patience:
+                print(
+                    f"Early stopping at epoch {epoch} "
+                    f"(best val {best_val:.4f})")
+                break
+        if os.path.isfile(best_path):
+            try:
+                sd = torch.load(
+                    best_path,
+                    map_location=device,
+                    weights_only=True)
+                model.load_state_dict(sd)
+            except TypeError:
+                model.load_state_dict(
+                    torch.load(
+                        best_path,
+                        map_location=device))
+        else:
+            print("Warning: no best checkpoint saved; using final weights.")
+        if args.e_ft:
+            print("[E-FT] Starting energy-only fine-tune...")
+            finetune_energy_head(
+                model,
+                train_loader,
+                val_loader,
+                device,
+                epochs=args.e_ft_epochs,
+                lr=args.e_ft_lr,
+                sigma_reg=args.sigma_reg
+            )
             torch.save(
                 model.state_dict(),
-                best_path
-            )
-            no_improve = 0
-        else:
-            no_improve += 1
-        if epoch == 1 or epoch % 10 == 0:
-            print(
-                f"Epoch {epoch:03d} | "
-                f"Train Loss {tl:.4f} | "
-                f"Val Loss {vl:.4f} | "
-                f"Best {best_val:.4f} | "
-                f"e_w {e_w:.3f}"
-            )
-        if no_improve >= patience:
-            print(
-                f"Early stopping at epoch {epoch} "
-                f"(best val {best_val:.4f})"
-            )
-            break
-    #Restore joint training checkpoint with lowest val loss
-    if os.path.isfile(best_path):
-        try:
-            sd = torch.load(
-                best_path,
-                map_location=device,
-                weights_only=True)
-            model.load_state_dict(sd)
-        except TypeError:
-            model.load_state_dict(
-                torch.load(
-                    best_path,
-                    map_location=device))
-    else:
-        print("Warning: no best checkpoint saved; using final weights.")
-    #Optional fine tune energy head
-    if args.e_ft:
-        print("[E-FT] Starting energy-only fine-tune...")
-        finetune_energy_head(
-            model,
-            train_loader,
-            val_loader,
-            device,
-            epochs=args.e_ft_epochs,
-            lr=args.e_ft_lr,
-            sigma_reg=args.sigma_reg
-        )
-        torch.save(model.state_dict(), os.path.join(args.outdir, 'best_model_after_eft.pt'))
-        print("[E-FT] Done. Saved best energy-head weights.")
-    #Aggregate model eval
-    tr_r, tr_e, tr_r2 = evaluate(model, train_loader,device)
+                os.path.join(
+                    args.outdir,
+                    'best_model_after_eft.pt'))
+            print("[E-FT] Done. Saved best energy-head weights.")
+    tr_r, tr_e, tr_r2 = evaluate(model, train_loader, device)
     te_r, te_e, te_r2 = evaluate(model, test_loader, device)
     model.eval()
     te_y, te_p = [], []
     per_rids, per_rmsd, per_abs_err = [], [], []
     geom_times, energy_times, total_times = [], [], []
-    #Collect per reaction predictions, errors, rmsds, and timings
     with torch.no_grad():
         for data in test_loader:
             data = data.to(device)
@@ -963,8 +977,7 @@ if __name__ == "__main__":
     te_r2_final = (
         1 - ss_res / ss_tot
         if ss_tot > 0
-        else float('nan')
-    )
+        else float('nan'))
     per_df = pd.DataFrame({
         'reaction_number': per_rids,
         'rmsd_ang_kabsch': per_rmsd,
@@ -988,7 +1001,8 @@ if __name__ == "__main__":
             median_rmsd_ang_kabsch=("rmsd_ang_kabsch", "median"),
             mean_abs_error_kcal=("abs_error_raw_kcal", "mean"),
             median_abs_error_kcal=("abs_error_raw_kcal", "median"),
-        ).reset_index())
+        )
+        .reset_index())
     per_csv_path = os.path.join(args.outdir, 'test_per_reaction_metrics.csv')
     per_df.to_csv(per_csv_path, index=False)
     direction_csv_path = os.path.join(args.outdir, "test_direction_summary.csv")
@@ -1005,15 +1019,8 @@ if __name__ == "__main__":
     ener_s = _summ(energy_times)
     totl_s = _summ(total_times)
     df_en = pd.read_csv(
-        os.path.join(
-            args.root,
-            'Transition1x_energies.csv'
-        ),
-        dtype={
-            'reaction_number': str
-        })
+        os.path.join(args.root,'Transition1x_energies.csv'), dtype={'reaction_number': str})
     Ea_dataset = (df_en['activation_energy_kcal'].values)
-    #Save info for plotting and checkpoint evaluation
     np.savez(
         os.path.join(
             args.outdir,
@@ -1058,26 +1065,18 @@ if __name__ == "__main__":
         dE_mean_tr=float(dE_mean_tr),
         dE_std_tr=float(dE_std_tr)
     )
-    #Export gen TS structures
-    save_all_xyz(
-        model,
-        test_loader,
-        device,
-        prefix=os.path.join(xyz_outdir, "ts_"))
+    save_all_xyz(model, test_loader, device, prefix=os.path.join(xyz_outdir, "ts_"))
     print(
         f"Train (Kabsch) RMSD: "
         f"{tr_r:.4f} Å, "
         f"MAE: {tr_e:.4f} kcal/mol, "
-        f"R²: {tr_r2:.4f}"
-    )
+        f"R²: {tr_r2:.4f}")
     print(
         f"Test  (Kabsch) RMSD: "
         f"{te_r:.4f} Å, "
         f"MAE: {te_mae:.4f} kcal/mol, "
-        f"R²: {te_r2_final:.4f}"
-    )
-    print(
-        "\nDirection-specific test metrics:")
+        f"R²: {te_r2_final:.4f}")
+    print("\nDirection-specific test metrics:")
     print(direction_summary.to_string(index=False))
     print(
         f"Saved direction summary to: "
@@ -1089,12 +1088,9 @@ if __name__ == "__main__":
         f"energy median "
         f"{ener_s['median'] * 1000:.1f} ms | "
         f"total median "
-        f"{totl_s['median'] * 1000:.1f} ms"
-    )
+        f"{totl_s['median'] * 1000:.1f} ms")
     print(
         f"Saved per-reaction metrics to: "
-        f"{per_csv_path}"
-    )
-    print(
-        "Total runtime: %.2f s"
-        % (time.time() - t_py_start)) 
+        f"{per_csv_path}")
+
+    print("Total runtime: %.2f s" % (time.time() - t_py_start))
