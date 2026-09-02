@@ -31,13 +31,11 @@ If argument is not specified, it will default to the specification in the script
 | `--lr` | `1e-4` | Learning rate for the optimizer. |
 | `--hidden` | `384` | Hidden feature dimension used throughout the model. |
 | `--gen_layers` | `12` | Number of transformer/message-passing layers. |
-| `--refine_steps` | `12` | Number of iterative coordinate refinement steps used to predict the transition-state geometry. |
 | `--cutoff` | `14.0 Å` | Distance cutoff for constructing the molecular graph. |
 | `--rbf_dim` | `32` | Number of radial basis functions used to encode interatomic distances. |
 | `--dropout` | `0.10` | Dropout probability applied during training. |
-| `--aux_w_init` | `0.2` | Initial weight assigned to the auxiliary loss during training. |
-| `--outdir` | `1029` | Directory where checkpoints, logs, and evaluation results are saved. |
-| `--xyz_dir` | `1029_xyz` | Directory where predicted XYZ structures are written. |
+| `--outdir` | `Pred` | Directory where checkpoints, logs, and evaluation results are saved. |
+| `--xyz_dir` | `Pred_xyz` | Directory where predicted XYZ structures are written. |
 | `--grad_clip` | `1.0` | Maximum gradient norm used for gradient clipping. |
 | `--max_nbrs` | `24` | Maximum number of neighboring atoms retained for each atom in the molecular graph. |
 | `--bond_scale` | `1.05` | Scaling factor applied to covalent radii when determining graph connectivity. |
