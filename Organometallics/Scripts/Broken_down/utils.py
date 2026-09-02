@@ -1,4 +1,4 @@
-"""Utility functions for GRETS hydroformylation models."""
+"""Utility functions for GRETS organometallic model"""
 
 import torch
 
