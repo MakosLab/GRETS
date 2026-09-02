@@ -1,4 +1,4 @@
-# GRETS (Generate Refine Energies Transition States)
+# GRETS (Generate Energies Transition States)
 
 # Overview
 
