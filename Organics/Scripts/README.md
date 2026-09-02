@@ -37,5 +37,7 @@ If argument is not specified, it will default to the specification in the script
 | `--early_stop_patience` | `40` | Number of epochs without validation improvement before early stopping. |
 | `--augment_reverse` / `--augment_reverse` | `True` | Enable or disable reverse reaction augmentation during training. |
 | `--test_mode` | `forward` | Test on forward reactions, reverse reactions, or both (`forward`, `reverse`, or `both`). |
+| `--checkpoint` | `None` | Loads checkpoint file. |
+| `--val_only` | `False` | If enabled, it will skip training and only evaluate the checkpoint supplied. |
 
 The GPU type specified in the example Slurm script is only required for the University of Alabamas HPC environment. On systems that automatically allocate appropriate GPU resources, this specification can be omitted. UAHPC scheduler otherwise defaults to the lowest-tier GPU instead of selecting one based on the job's memory requirements.
