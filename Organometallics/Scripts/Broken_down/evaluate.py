@@ -1,4 +1,4 @@
-"""Evaluation, timing, and XYZ export utilities for GRETS organometallic models."""
+"""Evaluation, timing, and XYZ export utilities for GRETS organometallic model"""
 
 import time
 import numpy as np
