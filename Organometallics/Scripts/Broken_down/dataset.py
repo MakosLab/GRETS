@@ -1,4 +1,4 @@
-"""Dataset and graph construction utilities for Hydroform-22-TS reactions."""
+"""Dataset and graph construction utilities for organometallic reactions"""
 
 import os
 import torch
@@ -39,10 +39,7 @@ def cutoff_rbf(dist, cutoff, num_rbf, max_nbrs=0):
     return torch.stack([i, j], dim=0), rbf
 
 def pair_bond_mask(positions: torch.Tensor, atomic_numbers: torch.Tensor, scale: float = 1.05, extra: float = 0.30):
-    """
-    Identifies bonded atom pairs using covalent radius distance thresholds.
-    Determines bond break/form flags.
-    """
+    """Infer bonds from covalent radii and an adjustable distance tolerance"""
     dist = torch.cdist(positions, positions)
     z = atomic_numbers.cpu().numpy().astype(int)
     r = torch.tensor([covalent_radii[zi] if zi < len(covalent_radii) else 0.77 for zi in z],
@@ -52,10 +49,8 @@ def pair_bond_mask(positions: torch.Tensor, atomic_numbers: torch.Tensor, scale:
     return mask
 
 class ReactionTSDataset(Dataset):
-    """
-    Dataset class for creating reaction graphs from .xyz files of reactant and product geometries.
-    Creates full graphs.
-    Contains: atom types, r-p displacement vector, RBF distance features, bond break/form flag
+    """Load endpoint/TS structures and convert each reaction to a PyG graph.
+    Expected geometry names are <ID>_reactant.xyz, <ID>_product.xyz and <ID>_ts.xyz. 
     """
     def __init__(self, root, csv_name='Hydroform_energies_kcal.csv', geom_dir='Hydroform_xyz',
                  cutoff=14.0, rbf_dim=32, max_nbrs=24, bond_scale=1.05, bond_extra=0.30,
@@ -113,32 +108,63 @@ class ReactionTSDataset(Dataset):
                     continue
             cp, _ = kabsch_align(cr, cp)
             cts, _ = kabsch_align(cr, cts)
-            c0 = hydroform_biased_midpoint(cr, cp, dE)
-            delta_rp = cp - cr
-            dist0 = torch.cdist(c0, c0)
-            ei, ea = cutoff_rbf(dist0, cutoff=self.cutoff, num_rbf=self.rbf_dim, max_nbrs=self.max_nbrs)
-            if ei.size(1) == 0:
+            c0 = hydroform_biased_midpoint(cr, cp, dE) #biased midpoint create and store
+            dist_0 = torch.cdist(c0, c0)
+            dist_r = torch.cdist(cr, cr)
+            dist_p = torch.cdist(cp, cp)
+            union_mask = (
+                ((dist_0 > 0) & (dist_0 <= self.cutoff)) |
+                ((dist_r > 0) & (dist_r <= self.cutoff)) |
+                ((dist_p > 0) & (dist_p <= self.cutoff))
+            )
+            edges_i, edges_j = [], []
+            for u in range(c0.size(0)):
+                nbrs = torch.where(union_mask[u])[0]
+                if nbrs.numel() == 0:
+                    continue
+                if self.max_nbrs and nbrs.numel() > self.max_nbrs:
+                    union_dist = torch.minimum(
+                        dist_0[u, nbrs],
+                        torch.minimum(dist_r[u, nbrs], dist_p[u, nbrs])
+                    )
+                    _, keep = torch.topk(union_dist, k=self.max_nbrs, largest=False)
+                    nbrs = nbrs[keep]
+                edges_i.append(torch.full((nbrs.numel(),), u, dtype=torch.long))
+                edges_j.append(nbrs)
+            if not edges_i:
                 if verbose:
                     print(f"[SKIP] {rid}: no edges within cutoff")
                 continue
-            bond_r_full = pair_bond_mask(cr, z_r, scale=self.bond_scale, extra=self.bond_extra)
+            i = torch.cat(edges_i, dim=0)
+            j = torch.cat(edges_j, dim=0)
+            ei = torch.stack([i, j], dim=0)
+            centers = torch.linspace(0, self.cutoff, self.rbf_dim)
+            width = (centers[1] - centers[0]).clamp(min=1e-4)
+            def encode_distance(matrix):
+                d_edge = matrix[i, j].unsqueeze(1)
+                return torch.exp(-((d_edge - centers) ** 2) / (2 * width * width))
+            rbf_0 = encode_distance(dist_0)
+            rbf_r = encode_distance(dist_r)
+            rbf_p = encode_distance(dist_p)
+            bond_r_full = pair_bond_mask(cr, z_r, scale=self.bond_scale, extra=self.bond_extra) 
             bond_p_full = pair_bond_mask(cp, z_r, scale=self.bond_scale, extra=self.bond_extra)
-            i, j = ei
-            bond_r = bond_r_full[i, j]
-            bond_p = bond_p_full[i, j]
-            rc_break = (bond_r & ~bond_p).float().unsqueeze(1)
-            rc_form  = (bond_p & ~bond_r).float().unsqueeze(1)
-            edge_attr = torch.cat([ea, rc_break, rc_form], dim=1)
+            bond_r = bond_r_full[i, j] #find bonds in reactant
+            bond_p = bond_p_full[i, j] #find bonds in product
+            rc_break = (bond_r & ~bond_p).float().unsqueeze(1) #bond break flag
+            rc_form  = (bond_p & ~bond_r).float().unsqueeze(1) #bond form flag
+            edge_attr = torch.cat(
+                [rbf_0, rbf_r, rbf_p, rc_break, rc_form], dim=1
+            )
             data = Data(
                 atom_types=z_r,
                 initial_ts_coords=c0,
-                delta_rp=delta_rp,
                 edge_index=ei,
                 edge_attr=edge_attr,
                 true_ts_coords=cts,
                 true_Ea_norm=torch.tensor((Ea - self.Ea_mean) / max(self.Ea_std, 1e-8), dtype=torch.float),
                 true_dE_norm=torch.tensor((dE - self.dE_mean) / max(self.dE_std, 1e-8), dtype=torch.float),
             )
+            data.posR, data.posP = cr, cp
             data.edge_change = ((rc_break + rc_form).squeeze(1) > 0)
             data.num_nodes = z_r.size(0)
             data.Ea_mean, data.Ea_std = self.Ea_mean, self.Ea_std
@@ -155,6 +181,7 @@ class ReactionTSDataset(Dataset):
         return self.data_list[idx]
 
     def set_stats(self, Ea_mean, Ea_std, dE_mean, dE_std):
+        """Apply training set normalization statistics to each graph"""
         self.Ea_mean, self.Ea_std = float(Ea_mean), float(Ea_std if Ea_std > 0 else 1e-8)
         self.dE_mean, self.dE_std = float(dE_mean), float(dE_std if dE_std > 0 else 1e-8)
         for d in self.data_list:
