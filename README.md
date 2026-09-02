@@ -2,7 +2,7 @@
 
 # Overview
 
-GRETS is a graph-transformer model for joint prediction of transition-state geometries and activation barriers from reactant and product structures. 
+GRETS is a graph-transformer model for joint prediction of transition state geometries and activation barriers from reactant and product structures. 
 
 The repository contains
 
@@ -10,7 +10,7 @@ The repository contains
 - Training scripts
 - Evaluation scripts
 - Training dataset links
-- External organometallic benchmark dataset
+- External organometallic benchmark dataset (.json)
 - Model checkpoints
 - Documentation
 
@@ -19,7 +19,7 @@ The repository contains
 # Features
 
 - Graph Transformer architecture
-- Transition-state geometry prediction
+- Transition state geometry prediction
 - Activation barrier prediction
 - Kabsch RMSD evaluation
 - External benchmark dataset (Organometallics only)
@@ -53,7 +53,7 @@ GRETS expects
 
 - Reactant geometry
 - Product geometry
-- Consistent atomic ordering between reactant and product
+- Consistent atomic ordering and number between reactant and product
 
 Supported coordinate format
 
@@ -65,7 +65,7 @@ Supported coordinate format
 
 The model predicts
 
-- Transition-state geometry
+- Transition state geometry (.xyz file)
 - Activation barrier (kcal/mol)
 
 ---
@@ -90,13 +90,13 @@ See
 Organometallics/Data/README.md
 ```
 
-for complete documentation.
+for complete documentation on how the information is stored.
 
 ---
 
 # Evaluation Metrics
 
-Transition-state geometry
+Transitionnstate geometry
 
 - Kabsch RMSD (Å)
 
