@@ -1,3 +1,10 @@
+"""Train and evaluate GRETS for joint TS-geometry and barrier prediction.
+The script reads matched R/TS/P .xyz and an
+energy CSV, constructs molecular graphs, and trains two coupled components:
+1. GeneratorTransformerEGNN: predicts TS coordinates from R/P endpoint geometries.
+2. EnergyGNN: predicts a normalized activation barrier and its learned uncertainty.
+OOD = external test set
+"""
 import time
 import os
 import math
