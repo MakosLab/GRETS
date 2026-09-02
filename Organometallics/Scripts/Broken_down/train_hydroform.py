@@ -1,4 +1,4 @@
-"""Command-line training script for GRETS on Hydroform-22-TS organometallic reactions."""
+"""Command-line training script for GRETS organometallic reactions"""
 
 import argparse
 import math
@@ -15,21 +15,21 @@ from torch.utils.data import Subset, ConcatDataset
 from torch_geometric.loader import DataLoader
 
 from .dataset import ReactionTSDataset
-from .models import GenerateRefineTS
+from .models import GenerateTS
 from .training import train_one_epoch, validate_one_epoch
 from .evaluate import evaluate, evaluate_with_timing, evaluate_with_details, save_all_xyz
 
 print("Starting")
 t_py_start = time.time()
-os.makedirs("1029_xyz", exist_ok=True)
-os.makedirs("1029", exist_ok=True)
+#Creates output directories, names can be changed with in line commands
+os.makedirs('Pred_xyz', exist_ok=True)
+os.makedirs('Pred', exist_ok=True)
+
 
 if __name__ == '__main__':
-    """
-    Executes model training, validation, and testing
-    """
+    """Executes model training, validation, testing, evaluation, and prints outputs"""
     parser = argparse.ArgumentParser()
-    # Arguments that can be modified in submission script
+    #Arguments that can be modified in submission script
     parser.add_argument('--root',  type=str,   default='Hydroform_data')
     parser.add_argument('--csv',   type=str,   default='Hydroform_energies_kcal.csv')
     parser.add_argument('--geom_dir', type=str, default='Hydroform_xyz')
@@ -40,24 +40,23 @@ if __name__ == '__main__':
     parser.add_argument('--epochs',type=int,   default=500)
     parser.add_argument('--lr',    type=float, default=1e-4)
     parser.add_argument('--hidden',type=int,   default=384)
-    parser.add_argument('--gen_layers', type=int, default=12)
-    parser.add_argument('--refine_steps', type=int, default=12)
+    parser.add_argument('--gen_layers', type=int, default=14)
     parser.add_argument('--cutoff', type=float, default=14.0)
     parser.add_argument('--rbf_dim', type=int, default=32)
     parser.add_argument('--dropout', type=float, default=0.10)
-    parser.add_argument('--aux_w_init', type=float, default=0.2)
-    parser.add_argument('--outdir', type=str, default='1029')
-    parser.add_argument('--xyz_dir', type=str, default='1029_xyz')
+    parser.add_argument('--outdir', type=str, default='Pred')
+    parser.add_argument('--xyz_dir', type=str, default='Pred_xyz')
     parser.add_argument('--grad_clip', type=float, default=1.0)
     parser.add_argument('--max_nbrs', type=int, default=24)
     parser.add_argument('--bond_scale', type=float, default=1.05)
     parser.add_argument('--bond_extra', type=float, default=0.30)
     args = parser.parse_args()
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-    # Loads dataset
+    #load dataset and make graphs
     dataset = ReactionTSDataset(args.root, csv_name=args.csv, geom_dir=args.geom_dir,
                                 cutoff=args.cutoff, rbf_dim=args.rbf_dim,
                                 max_nbrs=args.max_nbrs, bond_scale=args.bond_scale, bond_extra=args.bond_extra)
+    #Stratify 90/5/5 internal by barrier height
     Ea_vals = np.array(dataset.raw_Ea)
     Ea_bins = pd.qcut(Ea_vals, q=10, labels=False, duplicates='drop')
     sss1 = StratifiedShuffleSplit(n_splits=1, test_size=0.10, random_state=0)
@@ -67,6 +66,7 @@ if __name__ == '__main__':
     val_rel_idx, test_rel_idx = next(sss2.split(np.zeros(len(hold_bins)), hold_bins))
     val_idx  = np.array(hold_idx)[val_rel_idx]
     test_idx = np.array(hold_idx)[test_rel_idx]
+    #Normalize based on training set only
     Ea_train = np.array([dataset.data_list[i]._Ea for i in train_idx])
     Ea_mean_tr = Ea_train.mean()
     Ea_std_tr  = Ea_train.std() if Ea_train.std() > 0 else 1e-8
@@ -78,19 +78,20 @@ if __name__ == '__main__':
     val_ds   = Subset(dataset, val_idx)
     test_int_ds = Subset(dataset, test_idx)
     train_loader = DataLoader(train_ds, batch_size=args.batch, shuffle=True)
-    val_loader   = DataLoader(val_ds,   batch_size=args.batch)
+    val_loader   = DataLoader(val_ds, batch_size=args.batch)
     test_int_loader = DataLoader(test_int_ds, batch_size=1, shuffle=False)
-    # Loads external dataset
+    #External is evaluated only
     ood_dataset = ReactionTSDataset(args.test_root, csv_name=args.test_csv, geom_dir=args.test_geom_dir,
                                     cutoff=args.cutoff, rbf_dim=args.rbf_dim,
                                     max_nbrs=args.max_nbrs, bond_scale=args.bond_scale, bond_extra=args.bond_extra)
+
     ood_dataset.set_stats(Ea_mean_tr, Ea_std_tr, dE_mean_tr, dE_std_tr)
     ood_loader = DataLoader(ood_dataset, batch_size=1, shuffle=False)
     combined_test = ConcatDataset([test_int_ds, ood_dataset])
     combined_loader = DataLoader(combined_test, batch_size=1, shuffle=False)
-    # Initialize model
-    model = GenerateRefineTS(hidden_dim=args.hidden, gen_layers=args.gen_layers, rbf_dim=args.rbf_dim,
-                             cutoff=args.cutoff, refine_steps=args.refine_steps, dropout=args.dropout).to(device)
+    #Model and optimization
+    model = GenerateTS(hidden_dim=args.hidden, gen_layers=args.gen_layers, rbf_dim=args.rbf_dim,
+                       cutoff=args.cutoff, dropout=args.dropout).to(device)
     energy_params = list(model.energy_head.parameters())
     geom_params = [p for n, p in model.named_parameters() if not n.startswith('energy_head')]
     optimizer = Adam([
@@ -100,22 +101,26 @@ if __name__ == '__main__':
     steps_per_epoch = max(1, len(train_loader))
     scheduler = OneCycleLR(optimizer, max_lr=3e-4, steps_per_epoch=steps_per_epoch,
                            epochs=args.epochs, pct_start=0.1)
-    # makes folders for evaluation .csvs and predicted TS .xyz
+
     os.makedirs(args.outdir, exist_ok=True)
     os.makedirs(args.xyz_dir, exist_ok=True)
     train_losses, val_losses = [], []
     best_val = float('inf')
     best_path = os.path.join(args.outdir, 'best_model.pt')
-    for epoch in range(1, args.epochs + 1): #main training loop
-        aux_w = args.aux_w_init if epoch <= 30 else 0.0
-        e_w   = 0.0 if epoch <= 60 else 0.10
-        for p in geom_params:   p.requires_grad_(True)
-        for p in energy_params: p.requires_grad_(True)
+    #Joint training
+    for epoch in range(1, args.epochs + 1):
+        #Geom only training for 60 epochs
+        e_w = 0.0 if epoch <= 60 else 0.10
+        for p in geom_params:
+            p.requires_grad_(True)
+        for p in energy_params:
+            p.requires_grad_(True)
         tl = train_one_epoch(model, train_loader, optimizer, scheduler, device,
-                             aux_w=aux_w, e_w=e_w, reactive_atom_weight=6.0, dist_w=0.05,
+                             e_w=e_w, reactive_atom_weight=6.0, dist_w=0.05,
                              geom_ref_w=0.75, grad_clip=args.grad_clip)
         vl = validate_one_epoch(model, val_loader, device,
-                                aux_w=aux_w, e_w=e_w, reactive_atom_weight=6.0, dist_w=0.05, geom_ref_w=0.75)
+                                e_w=e_w, reactive_atom_weight=6.0,
+                                dist_w=0.05, geom_ref_w=0.75)
         train_losses.append(float(tl))
         val_losses.append(float(vl))
         if epoch == 1 and not os.path.isfile(best_path):
@@ -133,26 +138,29 @@ if __name__ == '__main__':
             model.load_state_dict(torch.load(best_path, map_location=device))
     else:
         print("Warning: no best checkpoint saved; using final weights.")
+    #Internal and external evaluation
     tr_r, tr_e, tr_r2 = evaluate(model, train_loader, device)
     id_val_r, id_val_e, id_val_r2 = evaluate(model, val_loader, device)
-    #internal test set evaluation metrics and .xyz
-    test_int_r, test_int_e, test_int_r2, test_int_avg_ms, test_int_total_s, test_int_times = evaluate_with_timing(model, test_int_loader, device)
+    test_int_r, test_int_e, test_int_r2, test_int_avg_ms, test_int_total_s, test_int_times = evaluate_with_timing(
+        model, test_int_loader, device
+    )
     test_int_rows = evaluate_with_details(
         model, test_int_loader, device,
         save_xyz_prefix=f"{args.xyz_dir}/ts_internal_",
         per_sample_times=test_int_times,
         csv_path=os.path.join(args.outdir, "internal_test_per_reaction_metrics.csv")
     )
-    #external test set evaluation metrics and .xyz
-    ood_r, ood_e, ood_r2, ood_avg_ms, ood_total_s, ood_times = evaluate_with_timing(model, ood_loader, device)
+    ood_r, ood_e, ood_r2, ood_avg_ms, ood_total_s, ood_times = evaluate_with_timing(
+        model, ood_loader, device)
     ood_rows = evaluate_with_details(
         model, ood_loader, device,
         save_xyz_prefix=f"{args.xyz_dir}/ts_ood_",
         per_sample_times=ood_times,
-        csv_path=os.path.join(args.outdir, "ood_per_reaction_metrics.csv")
-    )
-    comb_r, comb_e, comb_r2, comb_avg_ms, comb_total_s, comb_times = evaluate_with_timing(model, combined_loader, device)
-    np.savez(os.path.join(args.outdir, '1029_plots_data.npz'),
+        csv_path=os.path.join(args.outdir, "ood_per_reaction_metrics.csv"))
+    comb_r, comb_e, comb_r2, comb_avg_ms, comb_total_s, comb_times = evaluate_with_timing(
+        model, combined_loader, device)
+    #Save info for plotting and checkpoint evaluation
+    np.savez(os.path.join(args.outdir, 'plots_data.npz'),
              train_losses = np.array(train_losses),
              val_losses   = np.array(val_losses),
              train_rmsd   = float(tr_r),
@@ -181,9 +189,8 @@ if __name__ == '__main__':
              dE_mean_tr = float(dE_mean_tr),
              dE_std_tr  = float(dE_std_tr),
              n_train=len(train_idx), n_val=len(val_idx), n_test_internal=len(test_idx), n_test_ood=len(ood_dataset))
-    # Prints metrics in output file
-    print(f"ID   Train RMSD (Kabsch): {tr_r:.4f} Å, MAE: {tr_e:.4f} kcal/mol, R²: {tr_r2:.4f}")
-    print(f"ID   Val   RMSD (Kabsch): {id_val_r:.4f} Å, MAE: {id_val_e:.4f} kcal/mol, R²: {id_val_r2:.4f}")
+    print(f"ID Train RMSD (Kabsch): {tr_r:.4f} Å, MAE: {tr_e:.4f} kcal/mol, R²: {tr_r2:.4f}")
+    print(f"ID Val RMSD (Kabsch): {id_val_r:.4f} Å, MAE: {id_val_e:.4f} kcal/mol, R²: {id_val_r2:.4f}")
     print(f"TEST (Internal 5%) RMSD (Kabsch): {test_int_r:.4f} Å, MAE: {test_int_e:.4f} kcal/mol, R²: {test_int_r2:.4f}")
     print(f"TEST (Internal) inference: avg {test_int_avg_ms:.2f} ms/sample, total {test_int_total_s:.2f} s for {len(test_int_rows)} samples")
     print(f"TEST (External OOD) RMSD (Kabsch): {ood_r:.4f} Å, MAE: {ood_e:.4f} kcal/mol, R²: {ood_r2:.4f}")
