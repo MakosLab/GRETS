@@ -27,7 +27,7 @@ The repository contains
 ---
 
 # Repository Structure
-See Redme.md in each folder for more information on contents.
+See Readme.md in each folder for more information on contents.
 
 GRETS
 - Organics
@@ -43,6 +43,14 @@ GRETS
 
 ---
 
+# Inference
+
+Inside each broken down script directory is an inference.py and inference.sh. The corresponding checkpoint and .npz file are provided in the model checkpoints directory. More information is provided in the broken down script directory.
+
+---
+
+---
+
 # Installation
 
 ---
@@ -53,11 +61,11 @@ GRETS expects
 
 - Reactant geometry
 - Product geometry
-- Consistent atomic ordering and number between reactant and product
+- Consistent atomic ordering and number between reactant and product 
 
 Supported coordinate format
 
-- XYZ
+- .xyz file
 
 ---
 
