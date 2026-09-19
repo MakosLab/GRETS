@@ -9,5 +9,7 @@ The original script is split into:
 - `utils.py`: numerical, Kabsch, and timing helpers
 - `train_transition1x.py`: main training pipeline
 - `train_transition1x_with_chkpt.py`: main training pipeline with checkpoint calling
+- `inference.py`: command-line prediction of TS geometries and activation barriers from reactant/product .xyz files
+- `inference.sh`: submission script for inference. Need checkpoint, .npz, reactant.xyz, product.xyz, and reaction energy
 
 The original full script are included as `Organic_rxns_full.py` and `Organic_rxns_full_with_chkpt.py` for comparison.
