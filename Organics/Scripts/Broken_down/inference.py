@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import torch
 from ase.io import read, write
-from models import GenerateTS
+from .models import GenerateTS
 
 def load_checkpoint(path, device):
     """Support plain state_dict and packaged checkpoints."""
