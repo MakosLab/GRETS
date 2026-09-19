@@ -8,4 +8,4 @@ Full script with all components with annotations along with the submission scrip
 
 ## Model checkpoints
 
-Includes the model checkpoints for all three testing implementations of GRETS
+Includes the model checkpoints and .npz with statistics.
