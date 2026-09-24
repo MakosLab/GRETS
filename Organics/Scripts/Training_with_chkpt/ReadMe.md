@@ -61,6 +61,7 @@ The GPU type specified in the example Slurm script is only required for the Univ
    --outdir test_forward_reverse 
 
 And for evaluation on reverse only
+
    --checkpoint best_model_after_eft.pt \
    --eval_only \
    --augment_reverse \
