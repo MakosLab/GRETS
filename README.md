@@ -94,9 +94,9 @@ This provides the required paths and command-line arguments to `inference.py`, i
 `inference.py` can also be called directly using command-line arguments within the corresponding script directory. For example:
 
 python inference.py \
-    --checkpoint <path-to-checkpoint> \
-    --stats_npz <path-to-statistics-file> \
-    <additional-input-arguments>
+    --checkpoint /path/to/checkpoint.pt \
+    --stats_npz /path/to/statistics.npz \
+    --additional arguments here
 
 See the README in the relevant script directory for the complete list of available arguments and example commands.
 
