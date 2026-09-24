@@ -15,6 +15,13 @@ The repository contains
 - Documentation
 
 ---
+# Training
+## Organics
+
+
+## Organometallics
+
+---
 
 # Features
 
