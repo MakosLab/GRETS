@@ -15,9 +15,24 @@ The repository contains
 - Documentation
 
 ---
+
+# Repository Structure
+See Readme.md in each folder for more information on contents.
+
+GRETS
+- Organics
+  - Data
+  - Model Checkpoints
+  - Scripts
+- Organometallics
+    - Data
+    - Model Checkpoints
+    - Scripts
+
+---
 # Training
 ## Organics
-
+To train the model for organic reactions
 
 ## Organometallics
 
@@ -30,23 +45,6 @@ The repository contains
 - Activation barrier prediction
 - Kabsch RMSD evaluation
 - External benchmark dataset (Organometallics only)
-
----
-
-# Repository Structure
-See Readme.md in each folder for more information on contents.
-
-GRETS
-- Organics
-  - Data
-  - Model Checkpoints
-  - Scripts
-      - Broken Down
-- Organometallics
-    - Data
-    - Model Checkpoints
-    - Scripts
-        - Broken Down
 
 ---
 
