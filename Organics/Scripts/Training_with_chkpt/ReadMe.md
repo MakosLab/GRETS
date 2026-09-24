@@ -52,3 +52,10 @@ If argument is not specified, it will default to the specification in the script
 | `--val_only` | `False` | If enabled, it will skip training and only evaluate the checkpoint supplied. |
 
 The GPU type specified in the example Slurm script is only required for the University of Alabamas HPC environment. On systems that automatically allocate appropriate GPU resources, this specification can be omitted. UAHPC scheduler otherwise defaults to the lowest-tier GPU instead of selecting one based on the job's memory requirements.
+
+## Submission Arguments Used for Training
+   --checkpoint best_model_after_eft.pt \
+   --eval_only \
+   --augment_reverse \ 
+   --test_mode both \ #reverse used for reverse only evaluation
+   --outdir test_forward_reverse #Test_reverse used for reverse evaluation only
