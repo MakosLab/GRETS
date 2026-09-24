@@ -6,7 +6,7 @@ python inference.py \
   --delta-e ## (reaction energy) \
   --batch-csv examples/reactions.csv (if predicting MULTIPLE) \
   --checkpoint best_model_after_eft.pt (checkpoint file) \
-  --stats plots_and_timing_data.npzTSs (.npz file, contains stats and layers) \
+  --stats plots_and_timing_data.npzTSs (.npz file, contains stats and layers) 
 
 # Script Layout
 
