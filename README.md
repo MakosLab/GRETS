@@ -33,7 +33,7 @@ GRETS
 
 # Training
 ## Organics
-To train the model for organic reactions see 
+To train GRETS for organic reactions see:
 ```
 Organics/Scripts/Training/README.md
 ```
@@ -41,10 +41,12 @@ or
 ```
 Organics/Scripts/Training_with_chkpt/README.md
 ```
-For code. If training from scratch use the codes provided in Training, if loading previous checkpoint file use codes provided in Training_with_chkpt. Each folder provides and example submission script, information about arguments that can be made in the submission script are provided in the ReadMe.md, arguments if not specified default to what is specified in the script. The arguments used when training the model are provided in the ReadMe.md, form training the default arguments were used.
+If training from scratch use the codes provided in Training. To continue training from an existing checkpoint, us the scripts provided in Tranining_with_checkpoint.
+
+Each folder provides an example submission script and information about arguments that can be made in the submission script are provided in the ReadMe.md. Arguments that are not specified default to what is specified in the script.
 
 ## Organometallics
-To train the model for organic reactions see 
+To train GRETS for organometallic reactions see:
 ```
 Organometallics/Scripts/Training/README.md
 ```
@@ -52,27 +54,57 @@ or
 ```
 Organometallics/Scripts/Training_with_chkpt/README.md
 ```
-For code. If training from scratch use the codes provided in Training, if loading previous checkpoint file use codes provided in Training_with_chkpt. Each folder provides and example submission script, information about arguments that can be made in the submission script are provided in the ReadMe.md, arguments if not specified default to what is specified in the script. The arguments used when training the model are provided in the ReadMe.md, form training the default arguments were used.
+If training from scratch use the codes provided in Training. To continue training from an existing checkpoint, us the scripts provided in Tranining_with_checkpoint.
+
+Each folder provides an example submission script and information about arguments that can be made in the submission script are provided in the ReadMe.md. Arguments that are not specified default to what is specified in the script.
 
 ---
 # Inference
 
-Inside each broken down script directory is an inference.py and inference.sh. The corresponding checkpoint and .npz file are provided in the model checkpoints directory. More information is provided in the broken down script directory.
+Pretrained GRETS can be used to predict TS strucutre and activation barrier from product and reactant structures without any retraining.
 
----
+Inference scripts are provided separately for the organic and organometallic implementations. These can be found in:
+```
+Organics/Scripts/Inference
+```
+or
+```
+Organometallics/Scripts/Inference
+```
+The corresponding model checkpoint and .npz statistics file are provided in:
+```
+Organics/Model_checkpoints
+```
+or
+```
+Organometallics/Model_checkpoints
+```
 
-# Features
+## Input
+GRETS requires reactant and product .xyz files as input. Reactant and product strucutres have to maintain the same atom ordering. GRETS assumes atom correspondence between reactant and product.
 
-- Graph Transformer architecture
-- Transition state geometry prediction
-- Activation barrier prediction
-- Kabsch RMSD evaluation
-- External benchmark dataset (Organometallics only)
+## Running Inference
+
+Inference can be run using:
+
+`inference.sh`
+
+This provides the required paths and command-line arguments to `inference.py`, including the pretrained model checkpoint and corresponding .npz statistics file.
+
+`inference.py` can also be called directly using command-line arguments within the corresponding script directory. For example:
+
+python inference.py \
+    --checkpoint <path-to-checkpoint> \
+    --stats_npz <path-to-statistics-file> \
+    <additional-input-arguments>
+
+See the README in the relevant script directory for the complete list of available arguments and example commands.
 
 
 ---
 
 # Installation
+
 
 ---
 
