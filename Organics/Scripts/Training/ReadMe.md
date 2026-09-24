@@ -50,3 +50,4 @@ If argument is not specified, it will default to the specification in the script
 | `--test_mode` | `forward` | Test on forward reactions, reverse reactions, or both (`forward`, `reverse`, or `both`). |
 
 The GPU type specified in the example Slurm script is only required for the University of Alabamas HPC environment. On systems that automatically allocate appropriate GPU resources, this specification can be omitted. UAHPC scheduler otherwise defaults to the lowest-tier GPU instead of selecting one based on the job's memory requirements.
+
