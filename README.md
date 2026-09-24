@@ -40,7 +40,7 @@ or
 ```
 Organics/Scripts/Training_with_chkpt/README.md
 ```
-For code. If training from scratch use the codes provided in Training, if loading previous checkpoint file use codes provided in Training_with_chkpt. Each folder provides and example submission script, information about arguments that can be made in the submission script are provided in the ReadMe.md, arguments if not specified default to what is specified in the script. The arguments used when training the model are provided in the ReadMe.md.
+For code. If training from scratch use the codes provided in Training, if loading previous checkpoint file use codes provided in Training_with_chkpt. Each folder provides and example submission script, information about arguments that can be made in the submission script are provided in the ReadMe.md, arguments if not specified default to what is specified in the script. The arguments used when training the model are provided in the ReadMe.md, form training the default arguments were used.
 
 ## Organometallics
 To train the model for organic reactions see 
@@ -51,7 +51,7 @@ or
 ```
 Organometallics/Scripts/Training_with_chkpt/README.md
 ```
-For code. If training from scratch use the codes provided in Training, if loading previous checkpoint file use codes provided in Training_with_chkpt. Each folder provides and example submission script, information about arguments that can be made in the submission script are provided in the ReadMe.md, arguments if not specified default to what is specified in the script. The arguments used when training the model are provided in the ReadMe.md.
+For code. If training from scratch use the codes provided in Training, if loading previous checkpoint file use codes provided in Training_with_chkpt. Each folder provides and example submission script, information about arguments that can be made in the submission script are provided in the ReadMe.md, arguments if not specified default to what is specified in the script. The arguments used when training the model are provided in the ReadMe.md, form training the default arguments were used.
 
 ---
 
