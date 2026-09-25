@@ -7,7 +7,7 @@ The original `Organic_rxns_full.py` script is split into:
 - `training.py`: loss functions, training, and validation routines
 - `evaluate.py`: evaluation, timing, and .xyz export utilities
 - `utils.py`: numerical, Kabsch, and timing helpers
-- `Train_organics.py`: main training pipeline with checkpoint file calling optional
+- `train_organics.py`: main training pipeline with checkpoint file calling optional
 
 ## Submission Argument for Training
 ```
