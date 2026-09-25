@@ -11,7 +11,7 @@ The original `Organic_rxns_full.py` script is split into:
 
 ## Submission Argument for Training
 ```
-python Train_organics.py \   
+python train_organics.py \   
    --augment_reverse \
    --test_mode forward \
    --outdir Organics_training
@@ -20,7 +20,7 @@ GRETS default arguments are those used in the paper for training.
 
 ## Submission Arguments Used for Evluation with Checkpoint
 ```
-python Train_organics.py \   
+python train_organics.py \   
    --checkpoint best_model_after_eft.pt \
    --eval_only \
    --augment_reverse \
@@ -29,7 +29,7 @@ python Train_organics.py \
 ```
 And for evaluation on reverse only
 ```
-python Train_organics.py
+python train_organics.py
    --checkpoint best_model_after_eft.pt \
    --eval_only \
    --augment_reverse \
