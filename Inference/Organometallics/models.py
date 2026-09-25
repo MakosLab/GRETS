@@ -1,5 +1,3 @@
-"""Model definitions for GRETS organometallic reaction prediction."""
-
 import torch
 import torch.nn as nn
 from torch_geometric.nn import TransformerConv, global_mean_pool
