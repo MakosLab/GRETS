@@ -37,7 +37,7 @@ python train_organics.py
    --outdir test_reverse
 ```
 
-# Important
+## Important
 
 Naming conventions and folder locations and contents written into script will need to be changed, unless using the same conventions. 
 
@@ -51,7 +51,7 @@ Searches .csv for reaction_number, reactant_energy_kcal, product_energy_kcal, ts
 
 Code looks for main folder and searches for csv with energies and folder with xyz. Transition1x_Endpoints folder contained a csv named Transition1x_energies.csv and another folder (xyz) with all the reactions.
 
-# Submission Script
+# All Possible Arguments
 If argument is not specified, it will default to the specification in the script. Arguments that can be made with the defaults are as follows:
 
 | Argument | Default | Description |
