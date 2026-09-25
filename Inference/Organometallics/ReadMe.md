@@ -5,7 +5,7 @@ python inference.py \
   --reactant reactant.xyz \
   --product product.xyz \
   --delta-e ## \
-  --checkpoint best_model_after_eft.pt \
+  --checkpoint organometallics_best_model.pt \
   --stats organometallics_data.npz
 ```
 
@@ -13,7 +13,7 @@ python inference.py \
 ```
 python inference.py \
   --batch-csv examples/reactions.csv \
-  --checkpoint best_model_after_eft.pt \
+  --checkpoint organometallics_best_model.pt \
   --stats organometallics_data.npz
 ```
  When predicting multiple reactions, information must be stored in .csv file. CSV file has to follow the format below:
