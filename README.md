@@ -20,43 +20,27 @@ The repository contains
 See Readme.md in each folder for more information on contents.
 
 GRETS
-- Organics
-  - Data
-  - Model Checkpoints
-  - Scripts
-- Organometallics
-    - Data
-    - Model Checkpoints
-    - Scripts
+- Training
+  - Organics
+  - Organometallics
+- Inference
+    - Organics
+    - Organometallics
 
 ---
 
 # Training
 ## Organics
 To train GRETS for organic reactions see:
-```
-Organics/Scripts/Training/README.md
-```
-or 
-```
-Organics/Scripts/Training_with_chkpt/README.md
-```
-If training from scratch use the codes provided in Training. To continue training from an existing checkpoint, us the scripts provided in Tranining_with_checkpoint.
 
-Each folder provides an example submission script and information about arguments that can be made in the submission script are provided in the ReadMe.md. Arguments that are not specified default to what is specified in the script.
+
+
+ReadMe.md provides an example submission script and information about arguments that can be made in the submission script are provided. Arguments that are not specified default to what is specified in the script.
 
 ## Organometallics
-To train GRETS for organometallic reactions see:
-```
-Organometallics/Scripts/Training/README.md
-```
-or 
-```
-Organometallics/Scripts/Training_with_chkpt/README.md
-```
-If training from scratch use the codes provided in Training. To continue training from an existing checkpoint, us the scripts provided in Tranining_with_checkpoint.
 
-Each folder provides an example submission script and information about arguments that can be made in the submission script are provided in the ReadMe.md. Arguments that are not specified default to what is specified in the script.
+
+ReadMe.md provides an example submission script and information about arguments that can be made in the submission script are provided. Arguments that are not specified default to what is specified in the script.
 
 ---
 # Inference
@@ -64,21 +48,7 @@ Each folder provides an example submission script and information about argument
 Pretrained GRETS can be used to predict TS strucutre and activation barrier from product and reactant structures without any retraining.
 
 Inference scripts are provided separately for the organic and organometallic implementations. These can be found in:
-```
-Organics/Scripts/Inference
-```
-or
-```
-Organometallics/Scripts/Inference
-```
-The corresponding model checkpoint and .npz statistics file are provided in:
-```
-Organics/Model_checkpoints
-```
-or
-```
-Organometallics/Model_checkpoints
-```
+
 
 ## Input
 GRETS requires reactant and product .xyz files as input. Reactant and product strucutres have to maintain the same atom ordering. GRETS assumes atom correspondence between reactant and product.
