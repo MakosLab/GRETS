@@ -9,8 +9,6 @@ import torch
 from ase.data import covalent_radii
 from ase.io import read, write
 from .models import GenerateTS
-from .utils import kabsch_align, hydroform_alpha, hydroform_biased_midpoint
-from .dataset import pair_bond_mask
 
 def load_checkpoint(path, device):
   """Support plain state_dict and packaged checkpoints"""
@@ -71,6 +69,40 @@ def load_stats(npz_path, checkpoint_stats):
     if result["Ea_std"] <= 0 or result["dE_std"] <= 0:
         raise ValueError("Normalization standard deviations must be positive.")
     return result
+
+def kabsch_align(P_ref: torch.Tensor, Q_pred: torch.Tensor):
+    """Align Q onto P and return aligned coordinates plus rmsd"""
+    P_cent = P_ref - P_ref.mean(dim=0, keepdim=True)
+    Q_cent = Q_pred - Q_pred.mean(dim=0, keepdim=True)
+    C = Q_cent.T @ P_cent
+    V, S, Wt = torch.linalg.svd(C)
+    d = torch.sign(torch.det(V @ Wt))
+    D = torch.diag(torch.tensor([1.0, 1.0, d.item()], device=P_ref.device, dtype=P_ref.dtype))
+    R = V @ D @ Wt
+    Q_rot = Q_cent @ R
+    Q_aligned = Q_rot + P_ref.mean(dim=0, keepdim=True)
+    rmsd = torch.sqrt(((P_cent - Q_rot) ** 2).mean()).item()
+    return Q_aligned, rmsd
+
+def hydroform_alpha(dE_kcalmol: float) -> float:
+    """Rxn energy to midpoint weight"""
+    a = 0.5 + 0.2 * math.tanh(dE_kcalmol / 15.0)
+    return float(max(0.3, min(0.7, a)))
+
+def hydroform_biased_midpoint(cr: torch.Tensor, cp: torch.Tensor, dE_kcalmol: float) -> torch.Tensor:
+    """Construct biased midpoint coords using hydroform_alpha"""
+    alpha = hydroform_alpha(dE_kcalmol)
+    return (1.0 - alpha) * cr + alpha * cp
+
+def pair_bond_mask(positions: torch.Tensor, atomic_numbers: torch.Tensor, scale: float = 1.05, extra: float = 0.30):
+    """Infer bonds from covalent radii and an adjustable distance tolerance"""
+    dist = torch.cdist(positions, positions)
+    z = atomic_numbers.cpu().numpy().astype(int)
+    r = torch.tensor([covalent_radii[zi] if zi < len(covalent_radii) else 0.77 for zi in z],
+                     dtype=positions.dtype, device=positions.device)
+    thresh = scale * (r[:, None] + r[None, :]) + extra
+    mask = (dist > 0) & (dist <= thresh)
+    return mask
 
 def build_graph(reactant_path, product_path, delta_e, cutoff, rbf_dim, max_neighbors, bond_scale, bond_extra, device,):
     """Creates atom graphs"""
