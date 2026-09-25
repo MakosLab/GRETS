@@ -39,7 +39,7 @@ Searches .csv for name, f_barr, en_react_kcalmol, en_prod_kcalmol, en_ts_kcalmol
 
 Code looks for main folder and searches for train and test csv with energies and train and test folder with xyz. Hydroform_data folder contained both Hydroform_test_energies.csv and Hydroform_energies_kcal.csv (training and validation data) along with Hydroform_test_xyz and Hydroform_xyz folders.
 
-# All Arguments that can be Changed
+# All Possible Arguments
 
 If argument is not specified, it will default to the specification in the script. Arguments that can be made with the defaults are as follows:
 
