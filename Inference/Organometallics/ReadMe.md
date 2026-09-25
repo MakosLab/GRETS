@@ -27,7 +27,5 @@ If the reactant and product are not in the same directory as `inference.py`, the
 
 # Script Layout
 
-- `dataset.py`: dataset loading and reaction graph construction
 - `models.py`: EGNN message passing layers, generator, energy head, and full GRETS model
-- `utils.py`: numerical and Kabsch helpers
 - `inference.py`: command-line prediction of TS geometries and activation barriers from reactant/product .xyz files
