@@ -51,6 +51,6 @@ If argument is not specified, it will default to the specification in the script
 | `--max_nbrs` | `24` | Maximum number of neighboring atoms retained for each atom in the molecular graph. |
 | `--bond_scale` | `1.05` | Scaling factor applied to covalent radii when determining graph connectivity. |
 | `--bond_extra` | `0.30 Å` | Additional tolerance added to bond detection to account for elongated transition-state bonds. |
-| `--pretrained` | None | Calls specified checkpoint file. |
+| `--checkpoint` | None | Calls specified checkpoint file. |
 
 The GPU type specified in the example Slurm script is only required for the University of Alabamas HPC environment. On systems that automatically allocate appropriate GPU resources, this specification can be omitted. UAHPC scheduler otherwise defaults to the lowest-tier GPU instead of selecting one based on the job's memory requirements.
