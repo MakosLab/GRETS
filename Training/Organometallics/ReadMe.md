@@ -9,6 +9,20 @@ The full script `Organometallic_rxns_full.py` split into:
 - `utils.py`: numerical, Kabsch, and timing helpers
 - `train_organometallics.py`: main training pipeline with optional checkpoint calling
 
+## Submission Argument for Training
+```
+python train_organometallics.py \   
+   --outdir Organometallics_training
+```
+GRETS default arguments are those used in the paper for training.
+
+## Submission Arguments Used When Calling Checkpoint for Pretraining
+```
+python train_organometallics.py \   
+   --checkpoint best_model_after_eft.pt \
+   --outdir pretained 
+```
+
 # Important
 
 Naming conventions and folder locations and contents written into script will need to be changed, unless using the same conventions. 
