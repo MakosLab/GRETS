@@ -22,7 +22,9 @@ python inference.py \
 | --- | --- | --- | --- |
 | rxn1 | r1.xyz | p1.xyz | ## |
 | rxn2 | r2.xyz | p2.xyz | ## |
- 
+
+If the reactant and product are not in the same directory as `inference.py`, the locations must be specified in the .csv.
+
 # Script Layout
 
 - `models.py`: EGNN message passing layers, generator, energy head, and full GRETS model
