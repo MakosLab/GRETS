@@ -17,7 +17,9 @@ python inference.py \
   --stats plots_and_timing_data.npz
 ```
  When predicting multiple reactions, information must be stored in .csv file. CSV file has to follow the format below:
-| **id** | **reactant** | **product** | **delta_e** |
+
+| id | reactant | product | delta_e |
+| --- | --- | --- | --- |
 | rxn1 | r1.xyz | p1.xyz | ## |
 | rxn2 | r2.xyz | p2.xyz | ## |
  
