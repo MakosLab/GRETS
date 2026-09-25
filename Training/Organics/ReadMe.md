@@ -21,7 +21,7 @@ GRETS default arguments are those used in the paper for training.
 ## Submission Arguments Used for Evluation with Checkpoint
 ```
 python train_organics.py \   
-   --checkpoint best_model_after_eft.pt \
+   --checkpoint organics_best_model_after_eft.pt \
    --eval_only \
    --augment_reverse \
    --test_mode both \
@@ -30,7 +30,7 @@ python train_organics.py \
 And for evaluation on reverse only
 ```
 python train_organics.py
-   --checkpoint best_model_after_eft.pt \
+   --checkpoint organics_best_model_after_eft.pt \
    --eval_only \
    --augment_reverse \
    --test_mode reverse \
