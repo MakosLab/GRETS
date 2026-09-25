@@ -49,12 +49,7 @@ if __name__ == '__main__':
     parser.add_argument('--max_nbrs', type=int, default=24)
     parser.add_argument('--bond_scale', type=float, default=1.05)
     parser.add_argument('--bond_extra', type=float, default=0.30)
-    parser.add_argument(
-        '--pretrained',
-        type=str,
-        default=None,
-        help='Path to pretrained GRETS state_dict or full checkpoint'
-    )
+    parser.add_argument('--checkpoint', type=str, default=None, help='Path to an existing model checkpoint to load')
     args = parser.parse_args()
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 #load dataset and make graphs
@@ -96,21 +91,21 @@ if __name__ == '__main__':
     model = GenerateTS(hidden_dim=args.hidden, gen_layers=args.gen_layers, rbf_dim=args.rbf_dim,
                        cutoff=args.cutoff, dropout=args.dropout).to(device)
     # Calling pretrained checkpoint, makes sure all information in chkpt is present
-    if args.pretrained is not None:
-        if not os.path.isfile(args.pretrained):
+    if args.checkpoint is not None:
+        if not os.path.isfile(args.checkpoint):
             raise FileNotFoundError(
-                f"Pretrained checkpoint not found: {args.pretrained}"
+                f"Pretrained checkpoint not found: {args.checkpoint}"
             )
-        print(f"Loading pretrained weights from: {args.pretrained}")
+        print(f"Loading pretrained weights from: {args.checkpoint}")
         try:
             checkpoint = torch.load(
-                args.pretrained,
+                args.checkpoint,
                 map_location=device,
                 weights_only=True
             )
         except TypeError:
             checkpoint = torch.load(
-                args.pretrained,
+                args.checkpoint,
                 map_location=device
             )
         if isinstance(checkpoint, dict) and "model_state_dict" in checkpoint:
