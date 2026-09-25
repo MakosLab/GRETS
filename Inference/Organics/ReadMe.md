@@ -6,7 +6,7 @@ python inference.py \
   --product product.xyz \
   --delta-e ## \
   --checkpoint best_model_after_eft.pt \
-  --stats plots_and_timing_data.npz
+  --stats organics_data.npz
 ```
 
 ## Command Line for Multiple Reactions
@@ -14,7 +14,7 @@ python inference.py \
 python inference.py \
   --batch-csv examples/reactions.csv \
   --checkpoint best_model_after_eft.pt \
-  --stats plots_and_timing_data.npz
+  --stats organics_data.npz
 ```
  When predicting multiple reactions, information must be stored in .csv file. CSV file has to follow the format below:
 
