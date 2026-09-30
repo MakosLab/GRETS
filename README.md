@@ -92,8 +92,11 @@ This provides the required paths and command-line arguments to `inference.py`, i
 
 
 ---
+# Data
 
-# External Organometallic Benchmark
+The repository includes links on how to access Transition1x and Hydroform-22-TS, along with JSON file for the organometallic external test set.
+
+## External Organometallic Benchmark
 
 The repository includes a .json of structures used for external benchmark of organometallic reactions.
 
