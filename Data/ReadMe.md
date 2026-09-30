@@ -14,7 +14,7 @@ The dataset contains reactant, product, and transition-state geometries together
 
 This dataset is intended for **external evaluation only** and was not used for training the GRETS organometallic model.
 
-## File Format
+### File Format
 
 The dataset is stored as a JSON list, where each element corresponds to one reaction.
 
