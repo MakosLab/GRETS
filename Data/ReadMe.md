@@ -136,20 +136,6 @@ Coordinates are reported in **angstroms (Å)** and have the form:
 ]
 ```
 
-The `i`th coordinate corresponds to the `i`th element in `symbols`.
-
-For example:
-
-```
-{
-  "symbols": ["C", "O"],
-  "positions_angstrom": [
-    [0.0000, 0.0000, 0.0000],
-    [1.2000, 0.0000, 0.0000]
-  ]
-}
-```
-
 ### Loading the Dataset
 
 The dataset can be loaded directly in Python using the standard `json` library:
