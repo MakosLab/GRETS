@@ -1,17 +1,15 @@
-# GRETS Training
+# GRETS Inferencce
 
-This directory contains the scripts and documentation required to train the GRETS models.
+This directory contains the scripts and documentation required for GRETS inference.
 
-Separate training workflows are provided for **organic** and **organometallic** reactions because the models use different datasets and training configurations.
+Separate inference scripts are provided for **organic** and **organometallic** reactions because the models use different configurations.
 
 ## Training Requirements
 
-Before training a model:
+Before making a prediction:
 
 1. Install the required dependencies as described in the main repository `README.md`.
-2. Download and prepare the appropriate dataset as described in `Data/README.md`.
-3. Select either the organic or organometallic training workflow.
+2. Prepare data as described below.
+3. Select either the organic or organometallic inference.
 4. Follow the instructions in the corresponding training README.
-
-GPU acceleration is strongly recommended for model training.
 
