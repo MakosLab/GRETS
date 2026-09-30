@@ -15,6 +15,18 @@ The repository contains
 - Documentation
 
 ---
+# Installation
+
+To install:
+```
+git clone https://github.com/MakosLab/GRETS
+```
+Then:
+```
+cd GRETS
+```
+
+---
 
 # Repository Structure
 See Readme.md in each folder for more information on contents.
