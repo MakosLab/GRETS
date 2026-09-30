@@ -12,7 +12,7 @@ Hydroform-22-TS data can be found at GitHub, https://github.com/lcmd-epfl/b2r2-r
 
 The dataset contains reactant, product, and transition-state geometries together with electronic energies, activation barriers, and metal identities for each reaction.
 
-This dataset is intended for **external evaluation only** and was not used for training the GRETS organometallic model.
+This dataset is intended for external evaluation only and was not used for training the GRETS organometallic model.
 
 ### File Format
 
@@ -126,7 +126,7 @@ For example:
 
 Cartesian coordinates corresponding to the atoms listed in `symbols`.
 
-Coordinates are reported in **angstroms (Å)** and have the form:
+Coordinates are reported in angstroms (Å) and have the form:
 
 ```
 "positions_angstrom": [
