@@ -15,19 +15,6 @@ The repository contains
 - Documentation
 
 ---
-# Installation
-
-To install:
-```
-git clone https://github.com/MakosLab/GRETS
-```
-Then:
-```
-cd GRETS
-```
-
----
-
 # Repository Structure
 See Readme.md in each folder for more information on contents.
 
@@ -41,26 +28,53 @@ GRETS
 
 ---
 
+# Installation
+
+Clone the repository:
+```
+git clone https://github.com/MakosLab/GRETS
+cd GRETS
+```
+
+Create a dedicated Conda environment:
+```
+conda create -n grets python=3.9
+conda activate grets
+```
+Install the required dependencies:
+```
+pip install -r requirements.txt
+```
+GRETS model is implemented using PyTorch and PyTorch Geometric. GPU use is recommended for training but is not required for inference.
+
+---
+
+
 # Training
+Each directory contains the submission script used for training, example submission script for training from exisitng checkpoint, and documentation describing the available command-line arguments and training settings.
 ## Organics
-To train GRETS for organic reactions see:
-
-
-
-ReadMe.md provides an example submission script and information about arguments that can be made in the submission script are provided. Arguments that are not specified default to what is specified in the script.
+For training from scratch or for training from an existing checkpoint, see:
+```
+Training/Organics/README.md
+```
 
 ## Organometallics
 
-
-ReadMe.md provides an example submission script and information about arguments that can be made in the submission script are provided. Arguments that are not specified default to what is specified in the script.
+For training from scratch or for training from an existing checkpoint, see:
+```
+Training/Organometallics/README.md
+```
 
 ---
 # Inference
-
 Pretrained GRETS can be used to predict TS strucutre and activation barrier from product and reactant structures without any retraining.
 
 Inference scripts are provided separately for the organic and organometallic implementations. These can be found in:
-
+```
+Inference/Organics
+Inference/Organometallics
+```
+Each directory contains example submission script for single reaction inference and for multiple reaction inference.
 
 ## Input
 GRETS requires reactant and product .xyz files as input. Reactant and product strucutres have to maintain the same atom ordering. GRETS assumes atom correspondence between reactant and product.
@@ -73,21 +87,7 @@ Inference can be run using:
 
 This provides the required paths and command-line arguments to `inference.py`, including the pretrained model checkpoint and corresponding .npz statistics file.
 
-`inference.py` can also be called directly using command-line arguments within the corresponding script directory. For example:
-
-```
-python inference.py \
-    --checkpoint /path/to/checkpoint.pt \
-    --stats_npz /path/to/statistics.npz \
-    --additional arguments here
-```
-
-See the README in the relevant script directory for the complete list of available arguments and example commands.
-
-
----
-
-# Installation
+`inference.py` can also be called directly using command-line arguments within the corresponding script directory. See the README in the relevant script directory for the complete list of available arguments and example commands.
 
 
 ---
@@ -109,7 +109,7 @@ Contents include
 See
 
 ```
-Organometallics/Data/README.md
+Data/README.md
 ```
 
 for complete documentation on how the information is stored.
