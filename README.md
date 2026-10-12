@@ -81,8 +81,52 @@ Each directory contains example submission script for single reaction inference 
 GRETS requires reactant and product .xyz files as input. Reactant and product strucutres have to maintain the same atom ordering. GRETS assumes atom correspondence between reactant and product.
 
 ## Running Inference
+To run inferences inference.py, models.py, pretrained model checkpoint, and .npz statistics file must be downloaded to directory.
 
-Inference can be run using:
+## Command Line for One Reaction
+```
+python inference.py \
+  --reactant reactant.xyz \
+  --product product.xyz \
+  --delta-e ## \
+  --checkpoint organics_best_model_after_eft.pt \
+  --stats organics_data.npz
+```
+or
+```
+python inference.py \
+  --reactant reactant.xyz \
+  --product product.xyz \
+  --delta-e ## \
+  --checkpoint organometallics_best_model.pt \
+  --stats organometallics_data.npz
+```
+
+## Command Line for Multiple Reactions
+```
+python inference.py \
+  --batch-csv examples/reactions.csv \
+  --checkpoint organics_best_model_after_eft.pt \
+  --stats organics_data.npz
+```
+or
+```
+python inference.py \
+  --batch-csv examples/reactions.csv \
+  --checkpoint organometallics_best_model.pt \
+  --stats organometallics_data.npz
+```
+
+ When predicting multiple reactions, information must be stored in .csv file. CSV file has to follow the format below:
+
+| id | reactant | product | delta_e |
+| --- | --- | --- | --- |
+| rxn1 | r1.xyz | p1.xyz | ## |
+| rxn2 | r2.xyz | p2.xyz | ## |
+
+If the reactant and product are not in the same directory as `inference.py`, the locations must be specified in the .csv.
+
+## Inference using slrum:
 
 `inference.sh`
 
