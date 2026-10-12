@@ -128,7 +128,7 @@ If the reactant and product are not in the same directory as `inference.py`, the
 
 ## Inference using slrum:
 
-`inference.sh`
+To run through slrum, download `inference.sh`, update directives to match cluster it will be run on. The provided submission script defaults to running with GPUs, but can be modified to run on CPUs, this will not change performance.
 
 This provides the required paths and command-line arguments to `inference.py`, including the pretrained model checkpoint and corresponding .npz statistics file.
 
