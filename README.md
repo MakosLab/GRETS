@@ -28,72 +28,52 @@ GRETS
 - Data
 
 ---
-# Predict TS Geometry and Activation Barrier
+# Predicting TS Geometry and Activation Barrier
 Pretrained GRETS can be used to predict TS strucutre and activation barrier from product and reactant structures without any retraining.
 
-Inference scripts are provided separately for the organic and organometallic implementations. These can be found in:
+Prediction scripts are provided separately for the organic and organometallic implementations. These can be found in:
 ```
-Inference/Organics
-Inference/Organometallics
+Predict/Organics
+Predict/Organometallics
 ```
 Each directory contains example submission script for single reaction inference and for multiple reaction inference.
 
 ## Input
-GRETS requires reactant and product .xyz files as input. Reactant and product strucutres have to maintain the same atom ordering. GRETS assumes atom correspondence between reactant and product.
+GRETS requires reactant and product .xyz files as input. Reactant and product strucutres have to maintain the same atom ordering as GRETS assumes atom correspondence between reactant and product.
 
-## Running Inference
-To run inferences inference.py, models.py, pretrained model checkpoint, and .npz statistics file must be downloaded to directory.
+## Running Predictions
+To predict TS strucutre and activation barrier use predict.py. The script will call for the checkpoint and .npz file, reactant and product geometry need to be provided.
 
 ## Command Line for One Reaction
 ```
-python inference.py \
+python predict.py \
   --reactant reactant.xyz \
   --product product.xyz \
-  --delta-e ## \
-  --checkpoint organics_best_model_after_eft.pt \
-  --stats organics_data.npz
-```
-or
-```
-python inference.py \
-  --reactant reactant.xyz \
-  --product product.xyz \
-  --delta-e ## \
-  --checkpoint organometallics_best_model.pt \
-  --stats organometallics_data.npz
 ```
 
 ## Command Line for Multiple Reactions
 ```
-python inference.py \
+python predict.py \
   --batch-csv examples/reactions.csv \
-  --checkpoint organics_best_model_after_eft.pt \
-  --stats organics_data.npz
-```
-or
-```
-python inference.py \
-  --batch-csv examples/reactions.csv \
-  --checkpoint organometallics_best_model.pt \
-  --stats organometallics_data.npz
+
 ```
 
  When predicting multiple reactions, information must be stored in .csv file. CSV file has to follow the format below:
 
-| id | reactant | product | delta_e |
-| --- | --- | --- | --- |
-| rxn1 | r1.xyz | p1.xyz | ## |
-| rxn2 | r2.xyz | p2.xyz | ## |
+| id | reactant | product | 
+| --- | --- | --- | 
+| rxn1 | r1.xyz | p1.xyz | 
+| rxn2 | r2.xyz | p2.xyz | 
 
-If the reactant and product are not in the same directory as `inference.py`, the locations must be specified in the .csv.
+If the reactant and product are not in the same directory as `predict.py`, the locations must be specified in the .csv.
 
 ## Inference using slrum:
 
-To run through slrum, download `inference.sh`, update directives to match cluster it will be run on. The provided submission script defaults to running with GPUs, but can be modified to run on CPUs, this will not change performance.
+To run through slrum, download `predict.sh`, update directives to match cluster it will be run on. The provided submission script defaults to running with GPUs, but can be modified to run on CPUs, this will not change performance.
 
-This provides the required paths and command-line arguments to `inference.py`, including the pretrained model checkpoint and corresponding .npz statistics file.
+This provides the required paths and command-line arguments to `predict.py`, including the pretrained model checkpoint and corresponding .npz statistics file.
 
-`inference.py` can also be called directly using command-line arguments within the corresponding script directory. See the README in the relevant script directory for the complete list of available arguments and example commands.
+`predict.py` can also be called directly using command-line arguments within the corresponding script directory. See the README in the relevant script directory for the complete list of available arguments and example commands.
 
 ---
 
