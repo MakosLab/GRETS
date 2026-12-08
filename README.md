@@ -26,48 +26,9 @@ GRETS
     - Organics
     - Organometallics
 - Data
-  
----
-
-# Installation
-
-Clone the repository:
-```
-git clone https://github.com/MakosLab/GRETS
-cd GRETS
-```
-
-Create a dedicated Conda environment:
-```
-conda create -n grets python=3.9
-conda activate grets
-```
-Install the required dependencies:
-```
-pip install -r requirements.txt
-```
-GRETS model is implemented using PyTorch and PyTorch Geometric. GPU use is recommended for training but is not required for inference.
 
 ---
-
-
-# Training
-Each directory contains the submission script used for training, example submission script for training from exisitng checkpoint, and documentation describing the available command-line arguments and training settings.
-## Organics
-For training from scratch or for training from an existing checkpoint, see:
-```
-Training/Organics/README.md
-```
-
-## Organometallics
-
-For training from scratch or for training from an existing checkpoint, see:
-```
-Training/Organometallics/README.md
-```
-
----
-# Inference
+# Predict TS Geometry and Activation Barrier
 Pretrained GRETS can be used to predict TS strucutre and activation barrier from product and reactant structures without any retraining.
 
 Inference scripts are provided separately for the organic and organometallic implementations. These can be found in:
@@ -134,6 +95,44 @@ This provides the required paths and command-line arguments to `inference.py`, i
 
 `inference.py` can also be called directly using command-line arguments within the corresponding script directory. See the README in the relevant script directory for the complete list of available arguments and example commands.
 
+---
+
+# Installation
+
+Clone the repository:
+```
+git clone https://github.com/MakosLab/GRETS
+cd GRETS
+```
+
+Create a dedicated Conda environment:
+```
+conda create -n grets python=3.9
+conda activate grets
+```
+Install the required dependencies:
+```
+pip install -r requirements.txt
+```
+GRETS model is implemented using PyTorch and PyTorch Geometric. GPU use is recommended for training but is not required for inference.
+
+---
+
+
+# Training
+Each directory contains the submission script used for training, example submission script for training from exisitng checkpoint, and documentation describing the available command-line arguments and training settings.
+## Organics
+For training from scratch or for training from an existing checkpoint, see:
+```
+Training/Organics/README.md
+```
+
+## Organometallics
+
+For training from scratch or for training from an existing checkpoint, see:
+```
+Training/Organometallics/README.md
+```
 
 ---
 # Data
