@@ -1,3 +1,7 @@
+"""
+GRETS organic transition state and activation barrier prediction.
+"""
+
 import time, os, math, argparse, contextlib, random, json, shutil
 import torch, torch.nn as nn, torch.nn.functional as F
 import pandas as pd, numpy as np
