@@ -181,7 +181,3 @@ If an argument is not specified, it defaults to the value defined within the scr
 | `--history` | `None` | Path to an existing training history CSV for checkpoint-only evaluation. |
 | `--check_reference_split` | `False` | Check that the test dataset contains the expected 1,007 forward reactions. This option should not be enabled for combined forward and reverse testing. |
 
-
-The GPU type specified in the example SLURM submission script is specific to the University of Alabama HPC environment. Users should modify the partition, GPU type, memory allocation, CPU allocation, and environment activation commands according to their computational resources.
-
-On HPC systems that automatically allocate appropriate GPU resources, an explicit GPU model may not be necessary.
