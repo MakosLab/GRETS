@@ -649,10 +649,10 @@ if __name__ == '__main__':
     t_py_start = time.time()
     parser = argparse.ArgumentParser()
     #Arguments that can be modified in submission script
-    parser.add_argument('--root',  type=str,   default='/data/hherndon/Hydroform_data')
+    parser.add_argument('--root',  type=str,   default='/path/to/Hydroform_data')
     parser.add_argument('--csv',   type=str,   default='Hydroform_energies_kcal.csv')
     parser.add_argument('--geom_dir', type=str, default='Hydroform_xyz')
-    parser.add_argument('--test_root', type=str, default='/data/hherndon/Hydroform_data')
+    parser.add_argument('--test_root', type=str, default='/path/to/Hydroform_data')
     parser.add_argument('--test_csv',  type=str, default='Hydroform_test_energies.csv')
     parser.add_argument('--test_geom_dir', type=str, default='Hydroform_test_xyz')
     parser.add_argument('--batch', type=int,   default=12)
