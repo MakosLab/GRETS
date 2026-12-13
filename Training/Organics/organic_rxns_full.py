@@ -279,18 +279,17 @@ class EnergyGNN(nn.Module):
     """Predict normalized barrier mean and log variance from generated TS"""
     def __init__(self, hidden_dim=256, rbf_dim=32, cutoff=10.0, layers=6,
                  dropout=0.3, logsig_min=-2.0, logsig_max=0.7,
-                 edge_drop=0.15, msg_drop=0.10, endpoints=False, reactive_pool=False):
+                 edge_drop=0.15, msg_drop=0.10):
         super().__init__()
         self.hidden_dim, self.rbf_dim, self.cutoff = hidden_dim, rbf_dim, cutoff
         self.logsig_min, self.logsig_max = float(logsig_min), float(logsig_max)
         self.edge_drop = float(edge_drop)
-        self.endpoints, self.reactive_pool = endpoints, reactive_pool
         self.msg_drop = nn.Dropout(float(msg_drop))
         self.node_in = nn.Sequential(
             nn.Linear(hidden_dim + 1, hidden_dim), nn.SiLU(), nn.Dropout(dropout)
         )
         self.edge_mlp = nn.Sequential(
-            nn.Linear(3 * rbf_dim + 3 if endpoints else rbf_dim + 2, hidden_dim),
+            nn.Linear(rbf_dim + 2, hidden_dim),
             nn.SiLU(), nn.Linear(hidden_dim, hidden_dim), nn.SiLU()
         )
         self.layers = nn.ModuleList([
@@ -304,10 +303,10 @@ class EnergyGNN(nn.Module):
             )) for _ in range(layers)
         ])
         self.readout = nn.Sequential(
-            nn.Linear(hidden_dim * (2 if reactive_pool else 1), hidden_dim), nn.SiLU(), nn.Linear(hidden_dim, 1)
+            nn.Linear(hidden_dim, hidden_dim), nn.SiLU(), nn.Linear(hidden_dim, 1)
         )
         self.sigma_head = nn.Sequential(
-            nn.Linear(hidden_dim * (2 if reactive_pool else 1), hidden_dim // 2), nn.SiLU(), nn.Linear(hidden_dim // 2, 1)
+            nn.Linear(hidden_dim, hidden_dim // 2), nn.SiLU(), nn.Linear(hidden_dim // 2, 1)
         )
 
     def _rbf(self, d, cutoff, dim):
@@ -315,25 +314,14 @@ class EnergyGNN(nn.Module):
         w = torch.clamp(centers[1] - centers[0], min=1e-4)
         return torch.exp(-((d - centers) ** 2) / (2 * w * w))
 
-    def forward(self, h_TS, x_TS, edge_index, static_flags, batch, cutoff=None, posR=None, posP=None):
+    def forward(self, h_TS, x_TS, edge_index, static_flags, batch, cutoff=None):
         if cutoff is None: cutoff = self.cutoff
         r, c = edge_index
         dTS = torch.linalg.norm(
             x_TS[r] - x_TS[c], dim=1, keepdim=True
         ).clamp(1e-6, cutoff + 5.0)
         rbf_TS = self._rbf(dTS, cutoff, self.rbf_dim)
-        if self.endpoints:
-            dR = torch.linalg.norm(posR[r] - posR[c], dim=1, keepdim=True)
-            dP = torch.linalg.norm(posP[r] - posP[c], dim=1, keepdim=True)
-            features = [rbf_TS, self._rbf(dR, cutoff, self.rbf_dim),
-                        self._rbf(dP, cutoff, self.rbf_dim), (dP-dR)/cutoff, static_flags]
-        else:
-            features = [rbf_TS, static_flags]
-        e = self.edge_mlp(torch.cat(features, dim=1))
-        reactive = torch.zeros(h_TS.size(0), dtype=torch.bool, device=h_TS.device)
-        changed = static_flags.sum(1) > 0
-        reactive[r[changed]] = True
-        reactive[c[changed]] = True
+        e = self.edge_mlp(torch.cat([rbf_TS, static_flags], dim=1))
         #Random edge removal regularizes during training
         if self.training and self.edge_drop > 0.0 and e.size(0) > 0:
             keep = torch.rand(e.size(0), device=e.device) > self.edge_drop
@@ -363,11 +351,6 @@ class EnergyGNN(nn.Module):
                 agg = torch.zeros_like(x)
             x = lyr["upd"](agg, x)
         g = global_mean_pool(x, batch)
-        if self.reactive_pool:
-            local = global_mean_pool(x[reactive], batch[reactive], size=B)
-            count = torch.bincount(batch[reactive], minlength=B)
-            local = torch.where(count[:, None] > 0, local, g)
-            g = torch.cat([g, local], dim=1)
         mu = self.readout(g).squeeze(-1)
         log_sigma = self.sigma_head(g).squeeze(-1).clamp(self.logsig_min, self.logsig_max)
         return mu, log_sigma
@@ -375,7 +358,7 @@ class EnergyGNN(nn.Module):
 class GenerateTS(nn.Module):
     """Joint TS gen plus energy prediction"""
     def __init__(self, hidden_dim=256, gen_layers=12, rbf_dim=16, cutoff=10.0, dropout=0.2,
-                 logsig_min=-2.0, logsig_max=0.7, endpoints=False, reactive_pool=False,
+                 logsig_min=-2.0, logsig_max=0.7,
                  energy_dropout=0.3, msg_drop=0.10, energy_layers=6):
         super().__init__()
         #TS model
@@ -396,7 +379,7 @@ class GenerateTS(nn.Module):
             logsig_min=logsig_min,
             logsig_max=logsig_max,
             edge_drop=0.15,
-            msg_drop=msg_drop, endpoints=endpoints, reactive_pool=reactive_pool
+            msg_drop=msg_drop
         )
 
     def forward(self, data):
@@ -410,40 +393,26 @@ class GenerateTS(nn.Module):
         )
         mu, log_sigma = self.energy_head(
             h, ts0, data.edge_index, static_flags, data.batch,
-            cutoff=self.gen.cutoff, posR=data.posR, posP=data.posP
+            cutoff=self.gen.cutoff
         )
         return ts0, (mu, log_sigma), h, static_flags
 
-def energy_objective(mu, logvar, y, energy_loss="gaussian", mae_weight=0.0, student_df=4.0):
-    # All residuals are in normalized activation-barrier units.
-    # For probabilistic losses the existing head represents log variance.
+def energy_objective(mu, logvar, y):
+    """Laplace NLL in normalized barrier units, excluding constant log(2)."""
     residual = mu - y
-    if energy_loss == "gaussian":
-        loss = 0.5 * (residual.square() * torch.exp(-logvar) + logvar).mean()
-    elif energy_loss == "laplace":
-        # Var = 2*b**2; convert log variance to log Laplace scale.
-        log_b = 0.5 * (logvar - math.log(2.0))
-        loss = (residual.abs() * torch.exp(-log_b) + log_b).mean()
-    elif energy_loss == "student":
-        # Var = nu*s**2/(nu-2), nu > 2.
-        log_s2 = logvar + math.log((student_df - 2.0) / student_df)
-        loss = (0.5 * log_s2 + 0.5 * (student_df + 1.0) * torch.log1p(
-            residual.square() * torch.exp(-log_s2) / student_df)).mean()
-    elif energy_loss == "smooth_l1":
-        loss = F.smooth_l1_loss(mu, y, beta=0.1)
-    else:
-        raise ValueError(energy_loss)
-    return loss + mae_weight * F.l1_loss(mu, y)
+    # Var = 2*b**2; convert log variance to log Laplace scale.
+    log_b = 0.5 * (logvar - math.log(2.0))
+    loss = (residual.abs() * torch.exp(-log_b) + log_b).mean()
+    return loss
 
-def uncertainty_penalty(logvar, sigma_reg, energy_loss):
-    if energy_loss == "smooth_l1":
-        return logvar.new_zeros(())
+
+def uncertainty_penalty(logvar, sigma_reg):
     return sigma_reg * logvar.square().mean()
 
 def train_one_epoch(model, loader, optimizer, scheduler, device,
                     e_w=0.10, reactive_atom_weight=3.0,
                     dist_w=0.05, geom_ref_w=0.75, grad_clip=1.0,
-                    sigma_reg=6e-3, mae_weight=0.0, energy_loss="gaussian", student_df=4.0):
+                    sigma_reg=6e-3):
     """Train full model for one epoch"""
     model.train()
     total_loss = 0.0
@@ -454,7 +423,7 @@ def train_one_epoch(model, loader, optimizer, scheduler, device,
             ts0_jitter = ts0 + 0.03 * torch.randn_like(ts0)
         mu_jit, log_sigma_jit = model.energy_head(
             h, ts0_jitter, data.edge_index, static_flags, data.batch,
-            cutoff=model.gen.cutoff, posR=data.posR, posP=data.posP
+            cutoff=model.gen.cutoff
         )
         mu_for_e, log_sigma_for_e = mu_jit, log_sigma_jit
         edge_change = data.edge_attr[:, -2:].sum(1) > 0
@@ -474,8 +443,8 @@ def train_one_epoch(model, loader, optimizer, scheduler, device,
         true_d = torch.linalg.norm(data.true_ts_coords[r] - data.true_ts_coords[c], dim=1)
         loss_dist = _safe(F.l1_loss(pred_d, true_d))
         y = data.true_Ea_norm
-        loss_e = energy_objective(mu_for_e, log_sigma_for_e, y, energy_loss, mae_weight, student_df)
-        loss_sigma_reg = uncertainty_penalty(log_sigma_for_e, sigma_reg, energy_loss)
+        loss_e = energy_objective(mu_for_e, log_sigma_for_e, y)
+        loss_sigma_reg = uncertainty_penalty(log_sigma_for_e, sigma_reg)
         loss = (geom_ref_w * loss_geom_ref + dist_w * loss_dist + e_w * loss_e + loss_sigma_reg)
         optimizer.zero_grad()
         loss.backward()
@@ -488,7 +457,7 @@ def train_one_epoch(model, loader, optimizer, scheduler, device,
     return total_loss / max(1, len(loader))
 
 def validate_one_epoch(model, loader, device, e_w=0.10, reactive_atom_weight=3.0,
-                       dist_w=0.05, geom_ref_w=0.75, sigma_reg=6e-3, mae_weight=0.0, energy_loss="gaussian", student_df=4.0):
+                       dist_w=0.05, geom_ref_w=0.75, sigma_reg=6e-3):
     """Evaluate objective without gradient updates"""
     model.eval()
     total_loss = 0.0
@@ -510,8 +479,8 @@ def validate_one_epoch(model, loader, device, e_w=0.10, reactive_atom_weight=3.0
             true_d = torch.linalg.norm(data.true_ts_coords[r] - data.true_ts_coords[c], dim=1)
             loss_dist = _safe(F.l1_loss(pred_d, true_d))
             y = data.true_Ea_norm
-            loss_e = energy_objective(mu, log_sigma, y, energy_loss, mae_weight, student_df)
-            loss_sigma_reg = uncertainty_penalty(log_sigma, sigma_reg, energy_loss)
+            loss_e = energy_objective(mu, log_sigma, y)
+            loss_sigma_reg = uncertainty_penalty(log_sigma, sigma_reg)
             total_loss += float(
                 (geom_ref_w * loss_geom_ref
                     + dist_w * loss_dist
@@ -563,7 +532,7 @@ def save_all_xyz(m, loader, device, prefix="pred_xyz/ts_"):
 
 def finetune_energy_head(model, train_loader, val_loader, device,
                          epochs=30, lr=6e-4, sigma_reg=6e-3,
-                         mix_start=0.30, mix_end=0.85, mae_weight=0.0, predicted_selection=False, selection_loader=None, energy_loss="gaussian", student_df=4.0):
+                         mix_start=0.30, mix_end=0.85):
     """Fine tune energy head on progressively more pred TS geom.
     Early epochs us TS coords closer to Ref. TS coords, later epochs generates TS coords"""
     for n, p in model.named_parameters():
@@ -578,8 +547,6 @@ def finetune_energy_head(model, train_loader, val_loader, device,
     )
     def step(loader, train=True, epoch_idx=1):
         model.train() if train else model.eval()
-        if predicted_selection:
-            model.gen.eval()
         tot = 0.0
         for data in loader:
             data = data.to(device)
@@ -602,7 +569,7 @@ def finetune_energy_head(model, train_loader, val_loader, device,
                     data.edge_index,
                     static,
                     data.batch,
-                    cutoff=model.gen.cutoff, posR=data.posR, posP=data.posP
+                    cutoff=model.gen.cutoff
                 )
                 with torch.no_grad():
                     mu_pred_only, _ = model.energy_head(
@@ -611,11 +578,11 @@ def finetune_energy_head(model, train_loader, val_loader, device,
                         data.edge_index,
                         static,
                         data.batch,
-                        cutoff=model.gen.cutoff, posR=data.posR, posP=data.posP
+                        cutoff=model.gen.cutoff
                     )
                 y = data.true_Ea_norm
-                loss = (energy_objective(mu, log_sigma, y, energy_loss, mae_weight, student_df)
-                        + uncertainty_penalty(log_sigma, sigma_reg, energy_loss)
+                loss = (energy_objective(mu, log_sigma, y)
+                        + uncertainty_penalty(log_sigma, sigma_reg)
                         + 0.1 * F.smooth_l1_loss(mu, mu_pred_only))
                 if train:
                     opt.zero_grad()
@@ -625,13 +592,10 @@ def finetune_energy_head(model, train_loader, val_loader, device,
         return tot / max(1, len(loader))
     best = float('inf')
     best_sd = None
-    if predicted_selection:
-        best = evaluate(model, selection_loader, device)[1]
-        best_sd = {k: v.detach().cpu().clone() for k,v in model.energy_head.state_dict().items()}
     history = []
     for ep in range(1, epochs + 1):
         tr = step(train_loader, True, epoch_idx=ep)
-        vl = evaluate(model, selection_loader, device)[1] if predicted_selection else step(val_loader, False, epoch_idx=ep)
+        vl = step(val_loader, False, epoch_idx=ep)
         history.append(dict(epoch=ep, train_loss=tr, val_loss=vl))
         if vl < best and not math.isnan(vl):
             best = vl
@@ -674,7 +638,7 @@ def evaluate_with_details(model, loader, device, xyz_dir=None, timed=False):
                     data.posR, data.posP, data.edge_index, data.edge_attr)
                 sync(); middle = time.perf_counter()
                 mu, logvar = model.energy_head(h, ts0, data.edge_index, static, data.batch,
-                    cutoff=model.gen.cutoff, posR=data.posR, posP=data.posP)
+                    cutoff=model.gen.cutoff)
                 sync(); end = time.perf_counter()
             else:
                 ts0, (mu, logvar), _, _ = model(data)
@@ -751,19 +715,11 @@ if __name__ == "__main__":
     parser.add_argument('--eval_only', action=argparse.BooleanOptionalAction, default=False,
                         help='Skip training and only evaluate the supplied checkpoint')
     parser.add_argument('--seed', type=int, default=42)
-    parser.add_argument('--endpoints', action='store_true')
-    parser.add_argument('--reactive_pool', action='store_true')
-    parser.add_argument('--mae_weight', type=float, default=0.0)
     parser.add_argument('--energy_dropout', type=float, default=0.3)
     parser.add_argument('--msg_drop', type=float, default=0.10)
     parser.add_argument('--energy_wd', type=float, default=1e-5)
-    parser.add_argument('--improved_ft', action='store_true')
-    parser.add_argument('--select_mae', action='store_true')
-    parser.add_argument('--validation_only', action='store_true', help='Optional validation-only run; full testing is the default')
     parser.add_argument('--history', type=str, default=None, help='Existing training_history.csv for checkpoint-only evaluation')
     parser.add_argument('--check_reference_split', action='store_true', help='Check the expected Transition1x split sizes')
-    parser.add_argument('--energy_loss', choices=['gaussian','laplace','student','smooth_l1'], default='laplace')
-    parser.add_argument('--student_df', type=float, default=4.0)
     parser.add_argument('--max_energy_weight', type=float, default=0.35)
     parser.add_argument('--geom_weight', type=float, default=1.25)
     parser.add_argument('--dist_weight', type=float, default=0.05)
@@ -774,10 +730,8 @@ if __name__ == "__main__":
         parser.error("Require nonnegative warmup, positive ramp, and epochs >= warmup + ramp")
     if args.geom_weight <= 0 or args.dist_weight < 0 or args.reactive_atom_weight <= 0 or args.energy_layers < 1:
         parser.error('Invalid geometry, distance, reactive atom weight or energy layer count')
-    if args.student_df <= 2 or args.max_energy_weight < 0.02:
-        parser.error('student_df must exceed 2 and max_energy_weight must be >= 0.02')
-    if args.energy_loss != "laplace":
-        parser.error("The final organic model uses Laplace NLL.")
+    if args.max_energy_weight < 0.02:
+        parser.error('max_energy_weight must be >= 0.02')
     random.seed(args.seed); np.random.seed(args.seed); torch.manual_seed(args.seed)
     if torch.cuda.is_available(): torch.cuda.manual_seed_all(args.seed)
     if args.eval_only and args.checkpoint is None:
@@ -882,10 +836,11 @@ if __name__ == "__main__":
                   for i in ids], columns=["rid", "row_index", "split", "direction"]).to_csv(
                       os.path.join(args.outdir, "split_manifest.csv"), index=False)
     print(f"Split: train={len(train_ds)}, validation={len(val_ds)}, test={len(test_ds)}; unique reactions={len(uniq_bases)}")
-    if args.check_reference_split and (len(test_ds) != 1007):
+    expected_test_count = 2014 if args.test_mode == "both" else 1007
+    if args.check_reference_split and len(test_ds) != expected_test_count:
         raise ValueError("Unexpected dataset or test count; compare with the selected schedule run.")
     config = vars(args).copy()
-    config.update(midpoint='unbiased', alpha=0.5, attention_heads=4, max_lr=3e-4,
+    config.update(midpoint='unbiased', alpha=0.5, energy_loss='laplace', attention_heads=4, max_lr=3e-4,
                   split_seed=0, energy_rbf_dim=32, weight_decay=1e-5,
                   uncertainty_output='log variance in normalized barrier units',
                   rmsd_definition='Kabsch aligned Cartesian component RMSE (3N); mean over reactions',
@@ -902,7 +857,7 @@ if __name__ == "__main__":
         cutoff=args.cutoff,
         dropout=args.dropout,
         logsig_min=args.logsig_min,
-        logsig_max=args.logsig_max, endpoints=args.endpoints, reactive_pool=args.reactive_pool,
+        logsig_max=args.logsig_max,
         energy_dropout=args.energy_dropout, msg_drop=args.msg_drop, energy_layers=args.energy_layers
     ).to(device)
     train_losses, val_losses = [], []
@@ -986,8 +941,7 @@ if __name__ == "__main__":
                 dist_w=args.dist_weight,
                 geom_ref_w=args.geom_weight,
                 grad_clip=args.grad_clip,
-                sigma_reg=args.sigma_reg, mae_weight=args.mae_weight,
-                energy_loss=args.energy_loss, student_df=args.student_df
+                sigma_reg=args.sigma_reg
             )
             vl = validate_one_epoch(
                 model,
@@ -997,15 +951,14 @@ if __name__ == "__main__":
                 reactive_atom_weight=args.reactive_atom_weight,
                 dist_w=args.dist_weight,
                 geom_ref_w=args.geom_weight,
-                sigma_reg=args.sigma_reg, mae_weight=args.mae_weight,
-                energy_loss=args.energy_loss, student_df=args.student_df
+                sigma_reg=args.sigma_reg
             )
             train_losses.append(float(tl))
             val_losses.append(float(vl))
             energy_weights.append(float(e_w))
             eligible = epoch >= args.energy_warmup + args.energy_ramp
             if eligible:
-                score = evaluate(model, selection_loader, device)[1] if args.select_mae else vl
+                score = vl
                 if math.isfinite(score) and score < best_val:
                     best_val = score
                     best_epoch = epoch
@@ -1053,13 +1006,11 @@ if __name__ == "__main__":
                 train_loader,
                 val_loader,
                 device,
-                epochs=40 if args.improved_ft else args.e_ft_epochs,
-                lr=1e-4 if args.improved_ft else args.e_ft_lr,
-                mix_start=0.70 if args.improved_ft else 0.30,
-                mix_end=1.0 if args.improved_ft else 0.85,
-                predicted_selection=args.improved_ft, selection_loader=selection_loader,
-                sigma_reg=args.sigma_reg, mae_weight=args.mae_weight,
-                energy_loss=args.energy_loss, student_df=args.student_df
+                epochs=args.e_ft_epochs,
+                lr=args.e_ft_lr,
+                mix_start=0.30,
+                mix_end=0.85,
+                sigma_reg=args.sigma_reg
             )
             torch.save(
                 model.state_dict(),
@@ -1082,8 +1033,6 @@ if __name__ == "__main__":
     with open(os.path.join(args.outdir, 'validation.json'), 'w') as f:
         json.dump(result, f, indent=2)
     print(result)
-    if args.validation_only:
-        raise SystemExit(0)
     # Evaluate each split after loading the final validation-selected checkpoint.
     # Training/validation use the existing batch size, but RMSD is computed per graph.
     train_df = evaluate_with_details(model, DataLoader(train_ds, batch_size=args.batch), device)
