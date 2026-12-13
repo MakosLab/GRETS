@@ -723,7 +723,7 @@ if __name__ == "__main__":
     """Executes model training, validation, testing, evaluation, and prints outputs"""
     parser = argparse.ArgumentParser()
     #Arguments that can be modified in submission script
-    parser.add_argument('--root', type=str, default='/data/hherndon/Transition1x_Endpoints')
+    parser.add_argument('--root', type=str, default='/path/to/Transition1x_Endpoints')
     parser.add_argument('--batch', type=int, default=16)
     parser.add_argument('--epochs', type=int, default=400)
     parser.add_argument('--lr', type=float, default=1e-4)
