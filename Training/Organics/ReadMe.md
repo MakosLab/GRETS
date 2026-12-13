@@ -181,22 +181,6 @@ If an argument is not specified, it defaults to the value defined within the scr
 | `--history` | `None` | Path to an existing training history CSV for checkpoint-only evaluation. |
 | `--check_reference_split` | `False` | Check that the test dataset contains the expected 1,007 forward reactions. This option should not be enabled for combined forward and reverse testing. |
 
-### Optional Experimental Arguments
-
-The following arguments are retained for experimental configurations and are not enabled in the final model.
-
-| Argument | Default | Description |
-| :--- | :---: | :--- |
-| `--endpoints` | `False` | Enable additional endpoint conditioning in the energy prediction head. |
-| `--reactive_pool` | `False` | Enable additional reactive atom pooling. |
-| `--mae_weight` | `0.0` | Weight assigned to an additional MAE term in the energy loss. |
-| `--improved_ft` | `False` | Enable the alternative experimental energy fine-tuning procedure. |
-| `--select_mae` | `False` | Enable MAE-based checkpoint selection. |
-| `--student_df` | `4.0` | Degrees of freedom for the experimental Student's t loss. Not used by the final Laplace model. |
-
-The final training script requires the Laplace energy loss. Alternative energy loss functions retained in the implementation are not enabled in the final training configuration.
-
-## HPC Submission
 
 The GPU type specified in the example SLURM submission script is specific to the University of Alabama HPC environment. Users should modify the partition, GPU type, memory allocation, CPU allocation, and environment activation commands according to their computational resources.
 
