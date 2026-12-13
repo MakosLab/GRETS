@@ -1,6 +1,6 @@
 # GRETS (Generate Energies Transition States)
 ---
-# Overview
+## Overview
 
 GRETS is a graph-transformer model for joint prediction of transition state geometries and activation barriers from reactant and product structures. 
 
@@ -15,7 +15,7 @@ The repository contains
 - Documentation
 
 ---
-# Repository Structure
+## Repository Structure
 See Readme.md in each folder for more information on contents.
 
 GRETS
@@ -28,7 +28,7 @@ GRETS
 - Data
 
 ---
-# Predicting TS Geometry and Activation Barrier
+## Predicting TS Geometry and Activation Barrier
 Pretrained GRETS can be used to predict TS strucutre and activation barrier from product and reactant structures without any retraining.
 
 Prediction scripts are provided separately for the organic and organometallic implementations. These can be found in:
@@ -38,42 +38,43 @@ Predict/Organometallics
 ```
 Each directory contains example submission script for single reaction inference and for multiple reaction inference.
 
-## Input
-GRETS requires reactant and product .xyz files as input. Reactant and product strucutres have to maintain the same atom ordering as GRETS assumes atom correspondence between reactant and product.
+### Input
+GRETS requires the following inputs:
 
-## Running Predictions
-To predict TS strucutre and activation barrier use predict.py. The script will call for the checkpoint and .npz file, reactant and product geometry need to be provided.
+- Reactant geometry (`.xyz`)
+- Product geometry (`.xyz`)
 
-## Command Line for One Reaction
-```
-python predict.py \
-  --reactant reactant.xyz \
-  --product product.xyz \
-```
+Reactant and product strucutres have to maintain the same atom ordering as GRETS assumes atom correspondence between reactant and product.
 
-## Command Line for Multiple Reactions
-```
-python predict.py \
-  --batch-csv examples/reactions.csv \
+### Running Predictions
+
+The prediction scripts automatically load the corresponding pretrained model checkpoint and normalization statistics file from the script directory unless alternative paths are specified.
+
+#### Organic Reactions
+
+From the main repository directory:
 
 ```
+cd Inference/Organics
 
- When predicting multiple reactions, information must be stored in .csv file. CSV file has to follow the format below:
+python predict_organics.py \
+   --reactant reactant.xyz \
+   --product product.xyz
+```
 
-| id | reactant | product | 
-| --- | --- | --- | 
-| rxn1 | r1.xyz | p1.xyz | 
-| rxn2 | r2.xyz | p2.xyz | 
+#### Organometallic Reactions
 
-If the reactant and product are not in the same directory as `predict.py`, the locations must be specified in the .csv.
+From the main repository directory:
 
-## Inference using slrum:
+```
+cd Inference/Organometallics
 
-To run through slrum, download `predict.sh`, update directives to match cluster it will be run on. The provided submission script defaults to running with GPUs, but can be modified to run on CPUs, this will not change performance.
+python predict_organometallics.py \
+   --reactant reactant.xyz \
+   --product product.xyz
+```
 
-This provides the required paths and command-line arguments to `predict.py`, including the pretrained model checkpoint and corresponding .npz statistics file.
-
-`predict.py` can also be called directly using command-line arguments within the corresponding script directory. See the README in the relevant script directory for the complete list of available arguments and example commands.
+If the reactant and product XYZ files are located in a different directory, their relative or absolute paths must be specified.
 
 ---
 
@@ -95,6 +96,13 @@ Install the required dependencies:
 pip install -r requirements.txt
 ```
 GRETS model is implemented using PyTorch and PyTorch Geometric. GPU use is recommended for training but is not required for inference.
+
+Model checkpoints are stored using Git Large File Storage (Git LFS), ensure Git LFS is installed and retrieve the checkpoint files using:
+
+```
+git lfs install
+git lfs pull
+```
 
 ---
 
