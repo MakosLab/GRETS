@@ -25,6 +25,7 @@ def prep_environment():
 prep_environment()
 
 import argparse
+import os
 import csv
 import math
 import time
@@ -42,16 +43,21 @@ WEIGHTS = 'organics_best_model_after_eft.pt'
 STATS = 'organics_data.npz'
 
 def find_model_file(filename): #used to find checkpoint and stats
-    script_dir = Path(__file__).resolve().parent
-    for directory in [script_dir, *script_dir.parents]:
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    directory = script_dir
+    while True:
         candidates = [
-            directory / filename,
-            directory / "Prediction" / "Organics" / filename
+            os.path.join(directory, filename),
+            os.path.join(directory, "Prediction", "Organics", filename)
         ]
         for candidate in candidates:
-            if candidate.is_file():
-                return str(candidate)
-    return str(script_dir / filename)
+            if os.path.isfile(candidate)
+                return candidate
+        parent = os.os.path.dirname(directory)
+        if parent == directory:
+            break
+        directory = parent
+    raise FileNotFoundError(f"Could not locate {filename}")
 
 class EndpointEGNNMessage(nn.Module):
     """Equivariant message block that updates atom features and coordinates"""
@@ -331,12 +337,12 @@ def main():
     parser = argparse.ArgumentParser(description="GRETS: predict a TS and activation barrier from endpoint XYZ files.")
     parser.add_argument('--reactant', required=True, type=Path)
     parser.add_argument('--product', required=True, type=Path)
-    parser.add_argument('--checkpoint', type=str, default=find_model_file("organics_best_model_after_eft.pt"))
-    parser.add_argument('--stats', type=str, default=find_model_file("organics_data.npz"))
     parser.add_argument('--outdir', type=Path, default=Path('Pred'))
     parser.add_argument('--direction', choices=['forward', 'reverse', 'both'], default='forward')
     parser.add_argument('--device', choices=['auto', 'cpu', 'cuda'], default='auto')
     args = parser.parse_args()
+    args.checkpoint = find_model_file("organics_best_model_after_eft.pt")
+    args.stats = find_model_file("organics_data.npz")
     device = torch.device(('cuda' if torch.cuda.is_available() else 'cpu') if args.device == 'auto' else args.device)
     if device.type == 'cuda' and not torch.cuda.is_available():
         parser.error('CUDA requested but unavailable')
