@@ -20,6 +20,18 @@ from torch_geometric.nn import TransformerConv, global_mean_pool
 WEIGHTS = 'organometallics_best_model.pt'
 STATS = 'organometallics_data.npz'
 
+def find_model_file(filename): #used to find checkpoint and stats
+    script_dir = Path(__file__).resolve().parent
+    for directory in [script_dir, *script_dir.parents]:
+        candidates = [
+            directory / filename,
+            directory / "Prediction" / "Organometallics" / filename
+        ]
+        for candidate in candidates:
+            if candidate.is_file():
+                return str(candidate)
+    return str(script_dir / filename)
+
 def pair_bond_mask(positions: torch.Tensor, atomic_numbers: torch.Tensor, scale: float = 1.05, extra: float = 0.30):
     """Infer bonds from covalent radii and an adjustable distance tolerance"""
     dist = torch.cdist(positions, positions)
@@ -331,9 +343,8 @@ def main():
     parser = argparse.ArgumentParser(description="GRETS: predict a TS and activation barrier from endpoint XYZ files.")
     parser.add_argument('--reactant', required=True, type=Path)
     parser.add_argument('--product', required=True, type=Path)
-    parser.add_argument('--checkpoint', type=Path, default=Path(__file__).resolve().parent / WEIGHTS)
-    parser.add_argument('--stats', type=Path, default=Path(__file__).resolve().parent / STATS,
-                        help='NPZ from the same training run as the checkpoint')
+    parser.add_argument('--checkpoint', type=str, default=find_model_file("organometallics_best_model.pt"))
+    parser.add_argument('--stats', type=str, default=find_model_file("organometallics_data.npz"))
     parser.add_argument('--outdir', type=Path, default=Path('Pred'))
     parser.add_argument('--direction', choices=['forward', 'reverse', 'both'], default='forward')
     parser.add_argument('--device', choices=['auto', 'cpu', 'cuda'], default='auto')
@@ -371,16 +382,14 @@ def main():
             output = model(graph)
             if device.type == 'cuda': torch.cuda.synchronize()
             elapsed = 1000 * (time.perf_counter() - start)
-            coords, (mu, log_value) = output[:2]
+            coords, (mu,_) = output[:2]
             ea = (mu * std + mean).item()
-            b = (log_value.exp() * std).item()
-        if not torch.isfinite(coords).all() or not math.isfinite(ea) or not math.isfinite(b):
+        if not torch.isfinite(coords).all() or not math.isfinite(ea):
             raise RuntimeError('Non-finite model prediction')
         xyz = args.outdir / f'ts_{direction}.xyz'
         write(xyz, Atoms(numbers=graph.atom_types.cpu().numpy(), positions=coords.cpu().numpy()), format='xyz')
-        rows.append(dict(direction=direction, E_pred_kcalmol=ea, laplace_b_kcalmol=b,
-                         pred_std_kcalmol=math.sqrt(2)*b, inference_ms=elapsed, xyz_file=str(xyz)))
-        print(f'{direction}: Ea = {ea:.4f} kcal/mol | Laplace scale = {b:.4f} kcal/mol | TS: {xyz}')
+        rows.append(dict(direction=direction, E_pred_kcalmol=ea, inference_ms=elapsed, xyz_file=str(xyz)))
+        print(f'{direction}: Ea = {ea:.4f} kcal/mol | TS: {xyz}')
     with (args.outdir / 'predictions.csv').open('w', newline='') as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0]))
         writer.writeheader()
