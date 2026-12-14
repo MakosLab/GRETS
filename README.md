@@ -57,9 +57,7 @@ From the main repository directory:
 ```
 cd Inference/Organics
 
-python predict_organics.py \
-   --reactant reactant.xyz \
-   --product product.xyz
+python predict_organics.py --reactant rxxxx.xyz --product pxxxx.xyz
 ```
 
 #### Organometallic Reactions
@@ -69,9 +67,7 @@ From the main repository directory:
 ```
 cd Inference/Organometallics
 
-python predict_organometallics.py \
-   --reactant reactant.xyz \
-   --product product.xyz
+python predict_organometallics.py --reactant rxxxx.xyz --product pxxxx.xyz
 ```
 
 If the reactant and product XYZ files are located in a different directory, their relative or absolute paths must be specified.
