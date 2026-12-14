@@ -25,6 +25,7 @@ def prep_environment():
 prep_environment()
 
 import argparse
+import os
 import csv
 import math
 import time
@@ -42,16 +43,21 @@ WEIGHTS = 'organometallics_best_model.pt'
 STATS = 'organometallics_data.npz'
 
 def find_model_file(filename): #used to find checkpoint and stats
-    script_dir = Path(__file__).resolve().parent
-    for directory in [script_dir, *script_dir.parents]:
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    directory = script_dir
+    while True:
         candidates = [
-            directory / filename,
-            directory / "Prediction" / "Organometallics" / filename
+            os.path.join(directory, filename),
+            os.path.join(directory, "Prediction", "Organics", filename)
         ]
         for candidate in candidates:
-            if candidate.is_file():
-                return str(candidate)
-    return str(script_dir / filename)
+            if os.path.isfile(candidate)
+                return candidate
+        parent = os.os.path.dirname(directory)
+        if parent == directory:
+            break
+        directory = parent
+    raise FileNotFoundError(f"Could not locate {filename}")
 
 def pair_bond_mask(positions: torch.Tensor, atomic_numbers: torch.Tensor, scale: float = 1.05, extra: float = 0.30):
     """Infer bonds from covalent radii and an adjustable distance tolerance"""
