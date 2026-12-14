@@ -2,35 +2,25 @@
 GRETS standalone prediction: reactant/product XYZ -> TS XYZ and activation barrier.
 Requires PyTorch, PyTorch Geometric, NumPy and ASE. Coordinates are in angstroms.
 """
-
 import sys
-import subprocess
 import importlib.util
 
 REQUIRED_PACKAGES = {
-    "numpy": "numpy",
-    "torch": "torch",
-    "torch_geometric": "torch-geometric",
-    "ase": "ase"
+    "numpy": "numpy==1.26.4",
+    "torch": "torch==2.4.1",
+    "torch_geometric": "torch-geometric==2.6.1",
+    "ase": "ase==3.26.0"
 }
 
 def prep_enviornment():
     """checks and installs any missing packaged"""
-    missing = [
-        package_name
-        for module_name, package_name in REQUIRED_PACKAGES.items()
-        if importlib.util.find_spec(module_name) is None
-    ]
-    if missing:
-        print("Installing missing dependencies: {", ".join(missing)}")
-        try:
-            subprocess.check_call(
-                [sys.executable, "-m", "pip", "install", *missing]
-            )
-        except subprocess.CalledProcessError:
-            sys.exit("Dependency installation failed.")
-        importlib.invalidate_caches()
-        print("Dependencies installed.")
+    missing = []
+    for module_name, package_name in REQUIRED_PACKAGES.items():
+        if importlib.util.find_spec(module_name) is None:
+            print(f"{module_name} is missing, please install {package_name}")
+            missing.append(package_name)
+        if missing:
+            sys.exit("Please install missing dependencies.")
 
 prep_environment()
 
