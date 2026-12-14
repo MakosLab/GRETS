@@ -76,6 +76,7 @@ If the reactant and product XYZ files are located in a different directory, thei
 
 # Installation
 
+Model checkpoints are stored using Git Large File Storage (Git LFS), Git LFS must be used in order to download the full checkpoint .pt files. If the full checkpoint file is not downloaded, any script utilizing the checkpoints will not be able to run. 
 Clone the repository:
 ```
 git lfs install
@@ -83,7 +84,6 @@ git clone https://github.com/MakosLab/GRETS
 cd GRETS
 git lfs pull
 ```
-Model checkpoints are stored using Git Large File Storage (Git LFS), Git LFS must be used in order to download the full checkpoint .pt files. If the full checkpoint file is not downloaded, any script utilizing the checkpoints will not be able to run.
 
 Create a dedicated Conda environment:
 ```
