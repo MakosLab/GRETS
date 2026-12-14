@@ -12,7 +12,7 @@ REQUIRED_PACKAGES = {
     "ase": "ase==3.26.0"
 }
 
-def prep_enviornment():
+def prep_environment():
     """checks and installs any missing packaged"""
     missing = []
     for module_name, package_name in REQUIRED_PACKAGES.items():
