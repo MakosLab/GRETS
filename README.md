@@ -78,9 +78,12 @@ If the reactant and product XYZ files are located in a different directory, thei
 
 Clone the repository:
 ```
+git lfs install
 git clone https://github.com/MakosLab/GRETS
 cd GRETS
+git lfs pull
 ```
+Model checkpoints are stored using Git Large File Storage (Git LFS), Git LFS must be used in order to download the full checkpoint .pt files. If the full checkpoint file is not downloaded, any script utilizing the checkpoints will not be able to run.
 
 Create a dedicated Conda environment:
 ```
@@ -93,12 +96,6 @@ pip install -r requirements.txt
 ```
 GRETS model is implemented using PyTorch and PyTorch Geometric. GPU use is recommended for training but is not required for inference.
 
-Model checkpoints are stored using Git Large File Storage (Git LFS), ensure Git LFS is installed and retrieve the checkpoint files using:
-
-```
-git lfs install
-git lfs pull
-```
 
 ---
 
