@@ -55,7 +55,7 @@ The prediction scripts automatically load the corresponding pretrained model che
 From the main repository directory:
 
 ```
-cd Inference/Organics
+cd Prediction/Organics
 
 python predict_organics.py --reactant rxxxx.xyz --product pxxxx.xyz
 ```
@@ -65,7 +65,7 @@ python predict_organics.py --reactant rxxxx.xyz --product pxxxx.xyz
 From the main repository directory:
 
 ```
-cd Inference/Organometallics
+cd Prediction/Organometallics
 
 python predict_organometallics.py --reactant rxxxx.xyz --product pxxxx.xyz
 ```
