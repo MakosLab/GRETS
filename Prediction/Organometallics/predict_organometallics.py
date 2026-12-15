@@ -374,7 +374,7 @@ def main():
     parser.add_argument('--direction', choices=['forward', 'reverse', 'both'], default='forward')
     parser.add_argument('--device', choices=['auto', 'cpu', 'cuda'], default='auto')
     args = parser.parse_args()
-    args.checkpoint = find_model_file("organometallics_best_model_after_eft.pt")
+    args.checkpoint = find_model_file("organometallics_best_model.pt")
     args.stats = find_model_file("organometallics_data.npz")
     device = torch.device(('cuda' if torch.cuda.is_available() else 'cpu') if args.device == 'auto' else args.device)
     if device.type == 'cuda' and not torch.cuda.is_available():
