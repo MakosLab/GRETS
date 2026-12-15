@@ -30,7 +30,7 @@ GRETS
 
 ---
 ## Requirements
-python==3.9
+python==3.12
 
 torch==2.4.1
 
