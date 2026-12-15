@@ -19,8 +19,8 @@ def prep_environment():
         if importlib.util.find_spec(module_name) is None:
             print(f"{module_name} is missing, please install {package_name}")
             missing.append(package_name)
-        if missing:
-            sys.exit("Please install missing dependencies.")
+    if missing:
+        sys.exit("Please install missing dependencies.")
 
 prep_environment()
 
