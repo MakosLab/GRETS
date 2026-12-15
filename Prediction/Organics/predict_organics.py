@@ -343,9 +343,7 @@ def main():
     args = parser.parse_args()
     args.checkpoint = find_model_file("organics_best_model_after_eft.pt")
     args.stats = find_model_file("organics_data.npz")
-    device = torch.device(('cuda' if torch.cuda.is_available() else 'cpu') if args.device == 'auto' else args.device)
-    if device.type == 'cuda' and not torch.cuda.is_available():
-        parser.error('CUDA requested but unavailable')
+    device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     with np.load(args.stats, allow_pickle=False) as stats:
         mean = float(stats['Ea_mean_tr'])
         std = float(stats['Ea_std_tr'])
