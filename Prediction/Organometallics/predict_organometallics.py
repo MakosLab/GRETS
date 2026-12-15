@@ -375,9 +375,7 @@ def main():
     args = parser.parse_args()
     args.checkpoint = find_model_file("organometallics_best_model.pt")
     args.stats = find_model_file("organometallics_data.npz")
-    device = torch.device(('cuda' if torch.cuda.is_available() else 'cpu')
-    if device.type == 'cuda' and not torch.cuda.is_available():
-        parser.error('CUDA requested but unavailable')
+    device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     with np.load(args.stats, allow_pickle=False) as stats:
         mean = float(stats['Ea_mean_tr'])
         std = float(stats['Ea_std_tr'])
