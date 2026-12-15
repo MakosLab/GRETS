@@ -51,7 +51,7 @@ def find_model_file(filename): #used to find checkpoint and stats
             os.path.join(directory, "Prediction", "Organics", filename)
         ]
         for candidate in candidates:
-            if os.path.isfile(candidate)
+            if os.path.isfile(candidate):
                 return candidate
         parent = os.os.path.dirname(directory)
         if parent == directory:
