@@ -27,6 +27,19 @@ GRETS
     - Organometallics
 - Data
 
+
+---
+##Requirements
+python==3.9
+torch==2.4.1
+torch-geometric==2.6.1
+numpy==1.26.4
+pandas==2.3.3
+ase==3.26.0
+scikit-learn==1.6.1
+matplotlib==3.8.4
+
+
 ---
 ## Predicting TS Geometry and Activation Barrier
 Pretrained GRETS can be used to predict TS strucutre and activation barrier from product and reactant structures without any retraining.
