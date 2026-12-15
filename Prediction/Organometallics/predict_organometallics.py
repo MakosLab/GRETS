@@ -372,11 +372,10 @@ def main():
     parser.add_argument('--product', required=True, type=Path)
     parser.add_argument('--outdir', type=Path, default=Path('Pred'))
     parser.add_argument('--direction', choices=['forward', 'reverse', 'both'], default='forward')
-    parser.add_argument('--device', choices=['auto', 'cpu', 'cuda'], default='auto')
     args = parser.parse_args()
     args.checkpoint = find_model_file("organometallics_best_model.pt")
     args.stats = find_model_file("organometallics_data.npz")
-    device = torch.device(('cuda' if torch.cuda.is_available() else 'cpu') if args.device == 'auto' else args.device)
+    device = torch.device(('cuda' if torch.cuda.is_available() else 'cpu')
     if device.type == 'cuda' and not torch.cuda.is_available():
         parser.error('CUDA requested but unavailable')
     with np.load(args.stats, allow_pickle=False) as stats:
