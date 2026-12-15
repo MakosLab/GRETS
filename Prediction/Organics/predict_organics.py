@@ -53,7 +53,7 @@ def find_model_file(filename): #used to find checkpoint and stats
         for candidate in candidates:
             if os.path.isfile(candidate):
                 return candidate
-        parent = os.os.path.dirname(directory)
+        parent = os.path.dirname(directory)
         if parent == directory:
             break
         directory = parent
