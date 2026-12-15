@@ -48,12 +48,12 @@ def find_model_file(filename): #used to find checkpoint and stats
     while True:
         candidates = [
             os.path.join(directory, filename),
-            os.path.join(directory, "Prediction", "Organics", filename)
+            os.path.join(directory, "Prediction", "Organometallics", filename)
         ]
         for candidate in candidates:
             if os.path.isfile(candidate):
                 return candidate
-        parent = os.os.path.dirname(directory)
+        parent = os.path.dirname(directory)
         if parent == directory:
             break
         directory = parent
@@ -374,8 +374,8 @@ def main():
     parser.add_argument('--direction', choices=['forward', 'reverse', 'both'], default='forward')
     parser.add_argument('--device', choices=['auto', 'cpu', 'cuda'], default='auto')
     args = parser.parse_args()
-    args.checkpoint = find_model_file("organics_best_model_after_eft.pt")
-    args.stats = find_model_file("organics_data.npz")
+    args.checkpoint = find_model_file("organometallics_best_model_after_eft.pt")
+    args.stats = find_model_file("organometallics_data.npz")
     device = torch.device(('cuda' if torch.cuda.is_available() else 'cpu') if args.device == 'auto' else args.device)
     if device.type == 'cuda' and not torch.cuda.is_available():
         parser.error('CUDA requested but unavailable')
