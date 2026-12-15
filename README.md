@@ -56,9 +56,12 @@ From the main repository directory:
 
 ```
 cd Prediction/Organics
+```
 
+```
 python predict_organics.py --reactant rxxxx.xyz --product pxxxx.xyz
 ```
+If the reactant and product .xyz files are located in a different directory, their relative or absolute paths must be specified. Reactant and product .xyz file names do not have to start with r/p.
 
 #### Organometallic Reactions
 
@@ -66,11 +69,12 @@ From the main repository directory:
 
 ```
 cd Prediction/Organometallics
-
-python predict_organometallics.py --reactant rxxxx.xyz --product pxxxx.xyz
 ```
 
-If the reactant and product XYZ files are located in a different directory, their relative or absolute paths must be specified.
+```
+python predict_organometallics.py --reactant rxxxx.xyz --product pxxxx.xyz
+```
+If the reactant and product .xyz files are located in a different directory, their relative or absolute paths must be specified. Reactant and product .xyz file names do not have to start with r/p.
 
 ---
 
