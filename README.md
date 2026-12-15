@@ -80,17 +80,18 @@ Model checkpoints are stored using Git Large File Storage (Git LFS), Git LFS mus
 Clone the repository:
 ```
 git lfs install
+```
+```
 git clone https://github.com/MakosLab/GRETS
+```
+```
 cd GRETS
+```
+```
 git lfs pull
 ```
 
-Create a dedicated Conda environment:
-```
-conda create -n grets python=3.9
-conda activate grets
-```
-Install the required dependencies:
+Create a dedicated Conda environment and install the required dependencies:
 ```
 pip install -r requirements.txt
 ```
