@@ -98,7 +98,7 @@ If the reactant and product .xyz files are located in a different directory, the
 
 ---
 
-# Installation
+## Installation
 
 Model checkpoints are stored using Git Large File Storage (Git LFS), Git LFS must be used in order to download the full checkpoint .pt files. If the full checkpoint file is not downloaded, any script utilizing the checkpoints will not be able to run. 
 
@@ -126,15 +126,15 @@ GRETS model is implemented using PyTorch and PyTorch Geometric. GPU use is recom
 ---
 
 
-# Training
+## Training
 Each directory contains the submission script used for training, example submission script for training from exisitng checkpoint, and documentation describing the available command-line arguments and training settings.
-## Organics
+### Organics
 For training from scratch or for training from an existing checkpoint, see:
 ```
 Training/Organics/README.md
 ```
 
-## Organometallics
+### Organometallics
 
 For training from scratch or for training from an existing checkpoint, see:
 ```
@@ -142,11 +142,11 @@ Training/Organometallics/README.md
 ```
 
 ---
-# Data
+## Data
 
 The repository includes links on how to access Transition1x and Hydroform-22-TS, along with JSON file for the organometallic external test set.
 
-## External Organometallic Benchmark
+### External Organometallic Benchmark
 
 The repository includes a .json of structures used for external benchmark of organometallic reactions.
 
@@ -169,3 +169,6 @@ Data/README.md
 for complete documentation on how the information is stored.
 
 ---
+
+
+https://chemrxiv.org/doi/full/10.26434/chemrxiv.15005185/v1
