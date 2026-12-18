@@ -2,7 +2,7 @@
 ---
 ## Overview
 
-GRETS is a graph-transformer model for joint prediction of transition state geometries and activation barriers from reactant and product structures. Preprint is available of Arxiv: https://chemrxiv.org/doi/full/10.26434/chemrxiv.15005185/v1
+GRETS is a graph-transformer model for joint prediction of transition state geometries and activation barriers from reactant and product structures. Preprint is available on Arxiv: https://chemrxiv.org/doi/full/10.26434/chemrxiv.15005185/v1
 
 The repository contains
 
