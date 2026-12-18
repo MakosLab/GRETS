@@ -2,7 +2,7 @@
 ---
 ## Overview
 
-GRETS is a graph-transformer model for joint prediction of transition state geometries and activation barriers from reactant and product structures. 
+GRETS is a graph-transformer model for joint prediction of transition state geometries and activation barriers from reactant and product structures. Preprint is available of Arxiv: https://chemrxiv.org/doi/full/10.26434/chemrxiv.15005185/v1
 
 The repository contains
 
@@ -169,6 +169,15 @@ Data/README.md
 for complete documentation on how the information is stored.
 
 ---
-## Paper
-
-https://chemrxiv.org/doi/full/10.26434/chemrxiv.15005185/v1
+## Cite as
+```
+@article{Herndon2026,
+  title = {Graph-Transformer for Accurate Transition-State Geometries and Barriers in Large Chemical Reactions},
+  url = {http://dx.doi.org/10.26434/chemrxiv.15005185/v1},
+  DOI = {10.26434/chemrxiv.15005185/v1},
+  publisher = {American Chemical Society (ACS)},
+  author = {Herndon,  Haizley L. and Makoś,  Małgorzata Z.},
+  year = {2026},
+  month = June 
+}
+```
